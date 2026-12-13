@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Te amo en 100 idiomas</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #14090e;
+      font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+      overflow: hidden;
+      padding: 16px;
+    }
+
+    .corazon-escena {
+      position: relative;
+      width: min(95vw, 860px);
+      height: min(88vh, 720px);
+      animation: latido 2.2s ease-in-out infinite;
+      transform-origin: center center;
+    }
+
+    .palabra {
+      position: absolute;
+      transform: translateY(-50%) scale(0.8);
+      opacity: 0;
+      white-space: nowrap;
+      user-select: none;
+      cursor: default;
+      animation: aparecer 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .palabra:hover {
+      transform: translateY(-50%) scale(1.18);
+      filter: brightness(1.3);
+      z-index: 30;
+    }
+
+    @keyframes aparecer {
+      0% {
+        opacity: 0;
+        transform: translateY(-50%) scale(0.75);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(-50%) scale(1);
+      }
+    }
+
+    @keyframes latido {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.032); }
+      28% { transform: scale(1); }
+      42% { transform: scale(1.02); }
+      70% { transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div class="corazon-escena" id="escena"></div>
+
+  <script>
+    const teAmoIdiomas = [
+      "Te amo", "I love you", "Je t'aime", "Ti amo", "Ich liebe dich",
+      "Eu te amo", "Aishiteru", "Я тебя люблю", "Wo ai ni", "Saranghae",
+      "Ani ohev otakh", "S'agapo", "Kocham cię", "Jag älskar dig", "Ik hou van jou",
+      "Ek het jou lief", "Miluji tě", "Szeretlek", "Seni seviyorum", "Ana behibak",
+      "Main tumse pyaar karta hoon", "Chao rak khun", "Anh yêu em", "Aku cinta kamu",
+      "Mahal kita", "Aloha au ia 'oe", "Mina rakastan sinua", "Jeg elsker deg",
+      "Aš tave myliu", "Es tevi mīlu", "Ma armastan sind", "Volim te",
+      "Te iubesc", "Obicham te", "Ngiyakuthanda", "Ina sonki", "T'estimo",
+      "Maite zaitut", "Quérote", "Tha gaol agam ort", "Rwy'n dy garu di",
+      "Is breá liom thú", "Alofa atu", "Ia ora na", "Aroha nui", "Ngo oi lei",
+      "Kimi ga suki", "Nakupenda", "Ndinokuda", "Ke a go rata",
+      "Ech hunn dech gär", "Ti tengu caru", "Mi amas vin", "Te quero",
+      "Ľúbim ťa", "Ljubim te", "Ég elska þig", "Inħobbok", "Të dua",
+      "Es mīlu tevi", "Mən səni sevirəm", "Men seni sevaman", "Мен сені сүйемін",
+      "მიყვარხარ", "Ես քեզ սիրում եմ", "אני אוהב אותך", "أحبك", "دوستت دارم",
+      "मैं तुमसे प्यार करता हूँ", "আমি তোমায় ভালোবাসি", "நான் உன்னை காதலிக்கிறேன்",
+      "నేను నిన్ను ప్రేమిస్తున్నాను", "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ", "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു",
+      "මම ඔයාට ආදරෙයි", "म तिमीलाई माया गर्छु", "ខ្ញុំស្រឡាញ់អ្នក", "ຂ້ອຍຮັກເຈົ້າ",
+      "ချစ်တယ်", "Би чамд хайртай", "我爱你", "愛してる", "사랑해",
+      "ผมรักคุณ", "Em yêu anh", "Mahal na mahal kita", "Saya cinta padamu",
+      "Arohanui", "Ua ou alofa ia te oe", "Gihigugma ko ikaw", "Kaluguran daka",
+      "Ay-ayaten ka", "Inaro taka", "Palangga ta ikaw", "Ndiyakuthanda kakhulu",
+      "Ke rata wena", "Ndikukonda", "Te amo tanto", "Te amo siempre"
+    ];
+
+    // Rosado clarito, rosado oscuro y rosado pálido
+    const tonosRosados = [
+      "#ffb3c6", // rosado clarito
+      "#c9184a", // rosado oscuro
+      "#ffd6e0", // rosado pálido
+      "#ff8fa3", // rosado medio-claro
+      "#a4133c", // rosado profundo
+      "#ffccd5"  // rosado pastel pálido
+    ];
+
+    const escena = document.getElementById("escena");
+
+    // Ecuación clásica del corazón: (x^2 + y^2 - 1)^3 - x^2 * y^3 <= 0
+    function dentroCorazon(x, y) {
+      const v = x * x + y * y - 1;
+      return v * v * v - x * x * y * y * y <= 0;
+    }
+
+    // Mide el ancho exacto en píxeles de una palabra antes de ubicarla
+    const medidorCanvas = document.createElement("canvas").getContext("2d");
+    function medirAnchoTexto(texto, tamanoPx, negrita) {
+      medidorCanvas.font = `${negrita ? "700" : "500"} ${tamanoPx}px "Segoe UI", "Trebuchet MS", sans-serif`;
+      return medidorCanvas.measureText(texto).width;
+    }
+
+    // Obtiene los intervalos horizontales [inicio, fin] válidos dentro del corazón en una altura ny
+    function obtenerSegmentosCorazon(ny) {
+      const segmentos = [];
+      let inicio = null;
+      for (let nx = -1.32; nx <= 1.32; nx += 0.005) {
+        if (dentroCorazon(nx, ny)) {
+          if (inicio === null) inicio = nx;
+        } else if (inicio !== null) {
+          segmentos.push([inicio, nx - 0.005]);
+          inicio = null;
+        }
+      }
+      if (inicio !== null) segmentos.push([inicio, 1.32]);
+      return segmentos;
+    }
+
+    function generarCorazon() {
+      escena.innerHTML = "";
+      const ancho = escena.clientWidth;
+      const alto = escena.clientHeight;
+      const filas = 23;
+      const tamanoLetra = Math.max(10.5, Math.min(15.5, ancho * 0.016));
+      const espacioEntrePalabras = Math.max(10, tamanoLetra * 0.85);
+      let indiceFrase = 0;
+      let ordenAparicion = 0;
+
+      for (let f = 0; f < filas; f++) {
+        const ny = 1.21 - (f / (filas - 1)) * 2.35;
+        const yPx = ((f + 0.7) / (filas + 0.6)) * alto;
+        const segmentos = obtenerSegmentosCorazon(ny);
+
+        segmentos.forEach(([minX, maxX]) => {
+          const xInicioPx = ((minX + 1.32) / 2.64) * ancho;
+          const xFinPx = ((maxX + 1.32) / 2.64) * ancho;
+          const anchoSegmento = xFinPx - xInicioPx;
+
+          // Seleccionamos qué palabras caben exactamente en este tramo según su largo real
+          const palabrasFila = [];
+          let anchoAcumulado = 0;
+
+          while (true) {
+            const texto = teAmoIdiomas[indiceFrase % teAmoIdiomas.length];
+            const negrita = indiceFrase % 3 === 0;
+            const anchoPalabra = medirAnchoTexto(texto, tamanoLetra, negrita);
+            const separacion = palabrasFila.length > 0 ? espacioEntrePalabras : 0;
+
+            if (anchoAcumulado + separacion + anchoPalabra <= anchoSegmento) {
+              palabrasFila.push({
+                texto,
+                negrita,
+                anchoPalabra,
+                color: tonosRosados[indiceFrase % tonosRosados.length]
+              });
+              anchoAcumulado += separacion + anchoPalabra;
+              indiceFrase++;
+            } else {
+              break;
+            }
+          }
+
+          // Centramos el grupo de palabras dentro del tramo del corazón para que los bordes queden limpios
+          let cursorX = xInicioPx + (anchoSegmento - anchoAcumulado) / 2;
+
+          palabrasFila.forEach((item) => {
+            const el = document.createElement("span");
+            el.className = "palabra";
+            el.textContent = item.texto;
+            el.style.left = `${cursorX}px`;
+            el.style.top = `${yPx}px`;
+            el.style.fontSize = `${tamanoLetra}px`;
+            el.style.color = item.color;
+            el.style.fontWeight = item.negrita ? "700" : "500";
+            el.style.animationDelay = `${ordenAparicion * 0.04}s`;
+
+            escena.appendChild(el);
+            cursorX += item.anchoPalabra + espacioEntrePalabras;
+            ordenAparicion++;
+          });
+        });
+      }
+    }
+
+    generarCorazon();
+    window.addEventListener("resize", generarCorazon);
+  </script>
+</body>
+</html>

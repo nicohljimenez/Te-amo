@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarjeta y Vale Especial</title>
+    <!-- Importamos fuentes elegantes y cursivas desde Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-clarito: #fff6f8;
+            --rosa-suave: #ffe4ec;
+            --rosa-medio: #ffb3c6;
+            --rosa-oscuro: #fb6f92;
+            --texto-oscuro: #6d3b47;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-clarito);
+            background-image: radial-gradient(#ffd6e0 1px, transparent 1px);
+            background-size: 20px 20px;
+            font-family: 'Quicksand', sans-serif;
+            color: var(--texto-oscuro);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Contenedor principal de la tarjeta */
+        .tarjeta {
+            background: linear-gradient(145deg, #ffffff, var(--rosa-suave));
+            border: 3px solid var(--rosa-medio);
+            border-radius: 25px;
+            padding: 35px 25px;
+            max-width: 450px;
+            width: 100%;
+            box-shadow: 0 15px 35px rgba(251, 111, 146, 0.15);
+            text-align: center;
+            position: relative;
+        }
+
+        .tarjeta h1 {
+            font-family: 'Dancing Script', cursive;
+            font-size: 2.6rem;
+            color: var(--rosa-oscuro);
+            margin-bottom: 10px;
+        }
+
+        .tarjeta p.mensaje {
+            font-size: 1.05rem;
+            line-height: 1.5;
+            margin-bottom: 25px;
+            color: #7a4955;
+        }
+
+        /* Botón de música */
+        .btn-musica {
+            background-color: var(--rosa-oscuro);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(251, 111, 146, 0.4);
+            transition: transform 0.2s, background-color 0.2s;
+            margin-bottom: 30px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-musica:hover {
+            background-color: #e0577a;
+            transform: scale(1.05);
+        }
+
+        /* Diseño del Vale tipo Etiqueta */
+        .etiqueta-vale {
+            background-color: #ffffff;
+            border: 2px dashed var(--rosa-oscuro);
+            border-radius: 15px;
+            padding: 20px;
+            position: relative;
+            box-shadow: 0 8px 20px rgba(255, 179, 198, 0.3);
+            margin: 0 auto;
+        }
+
+        /* Agujero de la etiqueta */
+        .etiqueta-vale::before {
+            content: '';
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            width: 14px;
+            height: 14px;
+            background-color: var(--rosa-suave);
+            border: 2px solid var(--rosa-oscuro);
+            border-radius: 50%;
+        }
+
+        .etiqueta-titulo {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--rosa-oscuro);
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .instruccion {
+            font-size: 0.8rem;
+            color: #9e6b77;
+            margin-bottom: 12px;
+        }
+
+        /* Contenedor del área de raspado */
+        .scratch-container {
+            position: relative;
+            width: 100%;
+            height: 120px;
+            margin: 0 auto;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid var(--rosa-medio);
+            background-color: #fff0f5;
+            user-select: none;
+        }
+
+        /* Texto oculto debajo (en letra cursiva) */
+        .premio-oculto {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+            font-family: 'Dancing Script', cursive;
+            font-size: 1.65rem;
+            font-weight: 700;
+            color: var(--rosa-oscuro);
+            text-align: center;
+            z-index: 1;
+            transition: opacity 0.4s;
+        }
+
+        /* Lienzo que se raspa */
+        canvas#scratch-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            cursor: grab;
+            transition: opacity 0.5s ease;
+        }
+
+        canvas#scratch-canvas:active {
+            cursor: grabbing;
+        }
+
+        /* Botón para hacer efectivo el canje */
+        .btn-canjear {
+            display: none;
+            margin-top: 15px;
+            background-color: #ff8fab;
+            color: white;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 25px;
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(251, 111, 146, 0.35);
+            transition: all 0.2s;
+        }
+
+        .btn-canjear:hover {
+            background-color: var(--rosa-oscuro);
+            transform: translateY(-2px);
+        }
+
+        /* Sello de "Ya canjeado" */
+        .sello-canjeado {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 240, 245, 0.92);
+            z-index: 3;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .sello-texto {
+            border: 3px solid #d94e70;
+            color: #d94e70;
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            font-size: 1.1rem;
+            padding: 5px 15px;
+            border-radius: 8px;
+            transform: rotate(-6deg);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .fecha-canje {
+            font-size: 0.75rem;
+            color: #8c5865;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="tarjeta">
+        <h1>Para alguien muy especial</h1>
+        <p class="mensaje">
+            Quería darte un pequeño detalle para recordarte lo mucho que te quiero. 
+            Dale play a la música y descubre tu sorpresa...
+        </p>
+
+        <!-- Botón de Música -->
+        <button class="btn-musica" id="btnMusica" onclick="toggleMusica()">
+            <span id="iconoMusica">🎵</span> <span id="textoMusica">Escuchar canción</span>
+        </button>
+
+        <!-- Audio -->
+        <audio id="miCancion" loop>
+            <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+            Tu navegador no soporta el elemento de audio.
+        </audio>
+
+        <!-- Vale canjeable con estilo de etiqueta -->
+        <div class="etiqueta-vale">
+            <div class="etiqueta-titulo">✨ Vale Único ✨</div>
+            <p class="instruccion" id="textoInstruccion">Raspa el recuadro rosado con el mouse (válido 1 sola vez)</p>
+            
+            <div class="scratch-container" id="scratchContainer">
+                <!-- Premio oculto en cursiva -->
+                <div class="premio-oculto" id="premioOculto">
+                    Válido para una tarde en salitre magico 💕
+                </div>
+
+                <!-- Sello cuando ya fue usado -->
+                <div class="sello-canjeado" id="selloCanjeado">
+                    <div class="sello-texto">Vale Canjeado</div>
+                    <div class="fecha-canje" id="fechaCanje"></div>
+                </div>
+
+                <!-- Capa superior raspable -->
+                <canvas id="scratch-canvas"></canvas>
+            </div>
+
+            <!-- Botón de confirmación -->
+            <button class="btn-canjear" id="btnCanjear" onclick="canjearVale()">
+                💖 Hacer válido este vale ahora
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURACIÓN DE IDENTIFICADOR ÚNICO ---
+        // Si quieres crear otro vale nuevo en el futuro, cambia este nombre (ej. 'vale_regalo_02')
+        const ID_VALE = 'vale_especial_unico_01';
+
+        // --- LÓGICA DE LA MÚSICA ---
+        const audio = document.getElementById('miCancion');
+        const iconoMusica = document.getElementById('iconoMusica');
+        const textoMusica = document.getElementById('textoMusica');
+        let reproduciendo = false;
+
+        function toggleMusica() {
+            if (reproduciendo) {
+                audio.pause();
+                iconoMusica.textContent = '🎵';
+                textoMusica.textContent = 'Escuchar canción';
+                reproduciendo = false;
+            } else {
+                audio.play();
+                iconoMusica.textContent = '⏸️';
+                textoMusica.textContent = 'Pausar canción';
+                reproduciendo = true;
+            }
+        }
+
+        // --- LÓGICA DEL RASPADITO Y USO ÚNICO ---
+        const canvas = document.getElementById('scratch-canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const container = document.getElementById('scratchContainer');
+        const btnCanjear = document.getElementById('btnCanjear');
+        const selloCanjeado = document.getElementById('selloCanjeado');
+        const fechaCanje = document.getElementById('fechaCanje');
+        const textoInstruccion = document.getElementById('textoInstruccion');
+
+        let isDrawing = false;
+        let revelado = false;
+
+        // Revisar al cargar si el vale ya fue canjeado anteriormente
+        function verificarEstadoVale() {
+            const estadoGuardado = localStorage.getItem(ID_VALE);
+            if (estadoGuardado) {
+                const datos = JSON.parse(estadoGuardado);
+                if (datos.canjeado) {
+                    mostrarComoCanjeado(datos.fecha);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function initCanvas() {
+            //if (verificarEstadoVale()) return;
+
+            canvas.width = container.offsetWidth;
+            canvas.height = container.offsetHeight;
+
+            const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            gradient.addColorStop(0, '#ffb3c6');
+            gradient.addColorStop(0.5, '#ffccd5');
+            gradient.addColorStop(1, '#ff8fab');
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 16px Quicksand, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('✨ RASPA AQUÍ ✨', canvas.width / 2, canvas.height / 2);
+        }
+
+        function getPosition(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        function scratch(e) {
+            if (!isDrawing || revelado) return;
+            e.preventDefault();
+            const pos = getPosition(e);
+
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, 20, 0, Math.PI * 2);
+            ctx.fill();
+
+            calcularPorcentajeRaspado();
+        }
+
+        // Calcula cuánto se ha raspado para mostrar el botón de canje
+        function calcularPorcentajeRaspado() {
+            if (revelado) return;
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const pixels = imageData.data;
+            let transparentPixels = 0;
+
+            for (let i = 3; i < pixels.length; i += 4) {
+                if (pixels[i] === 0) transparentPixels++;
+            }
+
+            const totalPixels = pixels.length / 4;
+            const porcentaje = (transparentPixels / totalPixels) * 100;
+
+            if (porcentaje > 55) {
+                revelado = true;
+                canvas.style.opacity = '0';
+                setTimeout(() => { canvas.style.display = 'none'; }, 500);
+                btnCanjear.style.display = 'inline-block';
+                textoInstruccion.textContent = '¡Sorpresa descubierta! Presiona el botón para reclamarlo.';
+            }
+        }
+
+        // Bloquea el vale permanentemente en el navegador
+        function canjearVale() {
+            const confirmar = confirm('¿Estás seguro/a de que quieres canjear este vale ahora? Solo se puede usar una vez.');
+            if (!confirmar) return;
+
+            const ahora = new Date();
+            const fechaFormateada = ahora.toLocaleDateString('es-ES', {
+                day: '2-digit', month: 'short', year: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+
+            localStorage.setItem(ID_VALE, JSON.stringify({
+                canjeado: true,
+                fecha: fechaFormateada
+            }));
+
+            mostrarComoCanjeado(fechaFormateada);
+        }
+
+        function mostrarComoCanjeado(fecha) {
+            canvas.style.display = 'none';
+            btnCanjear.style.display = 'none';
+            selloCanjeado.style.display = 'flex';
+            fechaCanje.textContent = `Usado el: ${fecha}`;
+            textoInstruccion.textContent = 'Este vale ya fue utilizado.';
+        }
+
+        // Eventos del Mouse
+        canvas.addEventListener('mousedown', (e) => { isDrawing = true; scratch(e); });
+        canvas.addEventListener('mousemove', scratch);
+        window.addEventListener('mouseup', () => { isDrawing = false; });
+
+        // Eventos Táctiles
+        canvas.addEventListener('touchstart', (e) => { isDrawing = true; scratch(e); });
+        canvas.addEventListener('touchmove', scratch);
+        window.addEventListener('touchend', () => { isDrawing = false; });
+
+        window.addEventListener('load', initCanvas);
+    </script>
+
+</body>
+</html>

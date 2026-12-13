@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi Universo Eres Tú</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: radial-gradient(ellipse at center, #141726 0%, #090a10 100%);
+      color: #fff;
+      font-family: 'Montserrat', sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    /* Fondo de estrellas */
+    #stars {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Encabezado */
+    header {
+      position: absolute;
+      top: 7%;
+      text-align: center;
+      z-index: 2;
+      animation: fadeInDown 1.5s ease forwards;
+    }
+
+    header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 400;
+      letter-spacing: 2px;
+      color: #f4e8d8;
+      text-shadow: 0 0 20px rgba(255, 215, 160, 0.35);
+    }
+
+    header p {
+      margin-top: 8px;
+      font-size: clamp(0.75rem, 1.5vw, 0.9rem);
+      color: #a8b0c3;
+      letter-spacing: 1px;
+    }
+
+    /* Contenedor de la constelación */
+    .universe-container {
+      position: relative;
+      width: min(92vw, 720px);
+      height: min(65vh, 460px);
+      z-index: 2;
+      animation: fadeIn 2s ease forwards;
+    }
+
+    svg.connections {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .conn-line {
+      stroke: rgba(255, 224, 178, 0.25);
+      stroke-width: 1.5;
+      fill: none;
+    }
+
+    /* Haz de luz animado al hacer clic */
+    .conn-pulse {
+      stroke: #ffd28e;
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      fill: none;
+      filter: drop-shadow(0 0 8px #ffb74d);
+      stroke-dasharray: 400;
+      stroke-dashoffset: 400;
+      opacity: 0;
+    }
+
+    .conn-pulse.animate {
+      animation: travelLight 0.85s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+    }
+
+    @keyframes travelLight {
+      0% {
+        stroke-dashoffset: 400;
+        opacity: 1;
+      }
+      70% {
+        stroke-dashoffset: 0;
+        opacity: 1;
+      }
+      100% {
+        stroke-dashoffset: -400;
+        opacity: 0;
+      }
+    }
+
+    /* Corazón central */
+    .heart-center {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 110px;
+      height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: heartbeat 2.4s infinite ease-in-out;
+    }
+
+    .heart-center svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 0 12px rgba(255, 210, 140, 0.55));
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.07); }
+    }
+
+    /* Nodos alrededor */
+    .node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1.5px solid rgba(255, 224, 178, 0.45);
+      box-shadow: 0 0 15px rgba(255, 210, 140, 0.15), inset 0 0 10px rgba(255, 210, 140, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.35s ease;
+    }
+
+    .node:hover {
+      transform: translate(-50%, -50%) scale(1.15);
+      border-color: #ffe0b2;
+      box-shadow: 0 0 25px rgba(255, 210, 140, 0.65), inset 0 0 12px rgba(255, 210, 140, 0.35);
+      background: rgba(255, 224, 178, 0.12);
+    }
+
+    .node svg {
+      width: 22px;
+      height: 22px;
+      stroke: #f5dec0;
+      fill: none;
+      stroke-width: 1.6;
+    }
+
+    .node-label {
+      position: absolute;
+      top: -26px;
+      white-space: nowrap;
+      font-size: 0.72rem;
+      color: #f5dec0;
+      letter-spacing: 0.5px;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: all 0.3s ease;
+      pointer-events: none;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    }
+
+    .node:hover .node-label {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Posiciones de los 6 nodos */
+    .node[data-id="0"] { left: 16%; top: 20%; } /* Arriba Izquierda */
+    .node[data-id="1"] { left: 10%; top: 50%; } /* Centro Izquierda */
+    .node[data-id="2"] { left: 16%; top: 80%; } /* Abajo Izquierda */
+    .node[data-id="3"] { left: 84%; top: 20%; } /* Arriba Derecha */
+    .node[data-id="4"] { left: 90%; top: 50%; } /* Centro Derecha */
+    .node[data-id="5"] { left: 84%; top: 80%; } /* Abajo Derecha */
+
+    /* Modal Polaroid */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 8, 15, 0.82);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .polaroid {
+      position: relative;
+      background: #faf8f5;
+      padding: 18px 18px 28px 18px;
+      width: min(86vw, 320px);
+      border-radius: 4px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      text-align: center;
+      color: #222;
+      transform: scale(0.85) translateY(15px);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-overlay.active .polaroid {
+      transform: scale(1) translateY(0);
+    }
+
+    .close-btn {
+      position: absolute;
+      top: -34px;
+      right: 0;
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 1.6rem;
+      cursor: pointer;
+      opacity: 0.8;
+      transition: opacity 0.2s;
+    }
+
+    .close-btn:hover {
+      opacity: 1;
+    }
+
+    /* Espacio para tu imagen */
+    .photo-frame {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #eae6df;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .polaroid-title {
+      margin-top: 18px;
+      font-family: 'Playfair Display', serif;
+      font-size: 1.35rem;
+      color: #1e1e1e;
+    }
+
+    .polaroid-subtitle {
+      margin-top: 6px;
+      font-size: 0.65rem;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: #7a756d;
+    }
+
+    .polaroid-heart {
+      margin-top: 12px;
+      color: #c94a4a;
+      font-size: 0.85rem;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="stars"></canvas>
+
+  <header>
+    <h1>Mi Universo Eres Tú</h1>
+    <p>Mi mente y mi corazón conectándote a ti</p>
+  </header>
+
+  <div class="universe-container" id="universe">
+    <!-- Líneas de conexión -->
+    <svg class="connections" viewBox="0 0 720 460" preserveAspectRatio="none">
+      <!-- Líneas base -->
+      <line class="conn-line" x1="360" y1="230" x2="115" y2="92" />
+      <line class="conn-line" x1="360" y1="230" x2="72"  y2="230" />
+      <line class="conn-line" x1="360" y1="230" x2="115" y2="368" />
+      <line class="conn-line" x1="360" y1="230" x2="605" y2="92" />
+      <line class="conn-line" x1="360" y1="230" x2="648" y2="230" />
+      <line class="conn-line" x1="360" y1="230" x2="605" y2="368" />
+
+      <!-- Pulsos de luz -->
+      <line class="conn-pulse" id="pulse-0" x1="360" y1="230" x2="115" y2="92" />
+      <line class="conn-pulse" id="pulse-1" x1="360" y1="230" x2="72"  y2="230" />
+      <line class="conn-pulse" id="pulse-2" x1="360" y1="230" x2="115" y2="368" />
+      <line class="conn-pulse" id="pulse-3" x1="360" y1="230" x2="605" y2="92" />
+      <line class="conn-pulse" id="pulse-4" x1="360" y1="230" x2="648" y2="230" />
+      <line class="conn-pulse" id="pulse-5" x1="360" y1="230" x2="605" y2="368" />
+    </svg>
+
+    <!-- Corazón central -->
+    <div class="heart-center">
+      <svg viewBox="0 0 100 90">
+        <path d="M50 82 C20 62, 5 42, 5 25 A22 22 0 0 1 50 18 A22 22 0 0 1 95 25 C95 42, 80 62, 50 82 Z"
+              fill="rgba(255, 224, 178, 0.08)" stroke="#f5dec0" stroke-width="1.8" />
+        <path d="M50 72 C26 55, 14 39, 14 26 A16 16 0 0 1 50 21 A16 16 0 0 1 86 26 C86 39, 74 55, 50 72 Z"
+              fill="none" stroke="rgba(255, 224, 178, 0.45)" stroke-width="1" />
+        <!-- Puntos brillantes en el corazón -->
+        <circle cx="50" cy="18" r="2.5" fill="#fff" />
+        <circle cx="24" cy="12" r="2" fill="#ffe0b2" />
+        <circle cx="76" cy="12" r="2" fill="#ffe0b2" />
+        <circle cx="8"  cy="32" r="2" fill="#ffe0b2" />
+        <circle cx="92" cy="32" r="2" fill="#ffe0b2" />
+        <circle cx="50" cy="82" r="2.5" fill="#fff" />
+      </svg>
+    </div>
+
+    <!-- Nodo 0: Arriba Izquierda -->
+    <div class="node" data-id="0">
+      <span class="node-label">El Comienzo</span>
+      <svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
+    </div>
+
+    <!-- Nodo 1: Centro Izquierda -->
+    <div class="node" data-id="1">
+      <span class="node-label">Momento mágico</span>
+      <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    </div>
+
+    <!-- Nodo 2: Abajo Izquierda -->
+    <div class="node" data-id="2">
+      <span class="node-label">Nuestra Aventura</span>
+      <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </div>
+
+    <!-- Nodo 3: Arriba Derecha -->
+    <div class="node" data-id="3">
+      <span class="node-label">Tus gestos</span>
+      <svg viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+    </div>
+
+    <!-- Nodo 4: Centro Derecha -->
+    <div class="node" data-id="4">
+      <span class="node-label">Tu Felicidad</span>
+      <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    </div>
+
+    <!-- Nodo 5: Abajo Derecha -->
+    <div class="node" data-id="5">
+      <span class="node-label">Nuestros Sueños</span>
+      <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+    </div>
+  </div>
+
+  <!-- Tarjeta Polaroid Emergente -->
+  <div class="modal-overlay" id="modal">
+    <div class="polaroid">
+      <button class="close-btn" id="closeModal">&times;</button>
+      <div class="photo-frame">
+        <img id="modalImg" src="" alt="Recuerdo" />
+      </div>
+      <h2 class="polaroid-title" id="modalTitle">Título</h2>
+      <p class="polaroid-subtitle" id="modalSubtitle">Subtítulo</p>
+      <div class="polaroid-heart">♥</div>
+    </div>
+  </div>
+
+  <!-- Reproductor de audio oculto -->
+  <audio id="bgMusic"></audio>
+
+  <script>
+    /* =====================================================================
+       CONFIGURA AQUÍ TUS FOTOS, TEXTOS Y CANCIONES PARA CADA CUADRO (0 al 5)
+       ===================================================================== */
+    const recuerdos = [
+      {
+        titulo: "El Comienzo",
+        subtitulo: "NUESTRO PRIMER CAFÉ",
+        imagen: "foto1.jpg",       // <-- Pon aquí la ruta o URL de tu imagen 1
+        cancion: "cancion1.mp3"    // <-- Pon aquí la ruta o URL de tu canción 1
+      },
+      {
+        titulo: "Bajo las Estrellas",
+        subtitulo: "NOCHE INOLVIDABLE",
+        imagen: "foto2.jpg",       // <-- Imagen 2
+        cancion: "cancion2.mp3"    // <-- Canción 2
+      },
+      {
+        titulo: "Nuestra Aventura",
+        subtitulo: "DESCUBRIENDO EL MUNDO",
+        imagen: "foto3.jpg",       // <-- Imagen 3
+        cancion: "cancion3.mp3"    // <-- Canción 3
+      },
+      {
+        titulo: "Detalles",
+        subtitulo: "TU DULCE COMPANIA",
+        imagen: "foto4.jpg",       // <-- Imagen 4
+        cancion: "cancion4.mp3"    // <-- Canción 4
+      },
+      {
+        titulo: "Tu Sonrisa",
+        subtitulo: "MI FOTOS FAVORITAS",
+        imagen: "foto5.jpg",       // <-- Imagen 5
+        cancion: "cancion5.mp3"    // <-- Canción 5
+      },
+      {
+        titulo: "Por Siempre",
+        subtitulo: "NUESTRA HISTORIA CONTINÚA",
+        imagen: "foto6.jpg",       // <-- Imagen 6
+        cancion: "cancion6.mp3"    // <-- Canción 6
+      }
+    ];
+
+    /* Lógica de interacción y música */
+    const nodes = document.querySelectorAll('.node');
+    const modal = document.getElementById('modal');
+    const closeModal = document.getElementById('closeModal');
+    const modalImg = document.getElementById('modalImg');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalSubtitle = document.getElementById('modalSubtitle');
+    const audioPlayer = document.getElementById('bgMusic');
+
+    nodes.forEach(node => {
+      node.addEventListener('click', () => {
+        const id = node.getAttribute('data-id');
+        const data = recuerdos[id];
+
+        // 1. Reproducir la canción del cuadro seleccionado
+        if (data.cancion) {
+          audioPlayer.src = data.cancion;
+          audioPlayer.currentTime = 0;
+          audioPlayer.play().catch(err => console.log("Error al reproducir audio:", err));
+        }
+
+        // 2. Animar el haz de luz hacia el nodo
+        const pulse = document.getElementById(`pulse-${id}`);
+        pulse.classList.remove('animate');
+        void pulse.offsetWidth; // Reinicia animación
+        pulse.classList.add('animate');
+
+        // 3. Abrir la tarjeta Polaroid tras el viaje de la luz
+        setTimeout(() => {
+          modalImg.src = data.imagen;
+          modalTitle.textContent = data.titulo;
+          modalSubtitle.textContent = data.subtitulo;
+          modal.classList.add('active');
+        }, 550);
+      });
+    });
+
+    // Cerrar tarjeta y pausar música
+    function cerrarTarjeta() {
+      modal.classList.remove('active');
+      audioPlayer.pause();
+    }
+
+    closeModal.addEventListener('click', cerrarTarjeta);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) cerrarTarjeta();
+    });
+
+    /* Fondo de estrellas animadas */
+    const canvas = document.getElementById('stars');
+    const ctx = canvas.getContext('2d');
+    let stars = [];
+
+    function initStars() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      stars = Array.from({ length: 120 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.5 + 0.3,
+        alpha: Math.random(),
+        speed: Math.random() * 0.015 + 0.005
+      }));
+    }
+
+    function drawStars() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      stars.forEach(s => {
+        s.alpha += s.speed;
+        const opacity = Math.abs(Math.sin(s.alpha));
+        ctx.fillStyle = `rgba(255, 240, 220, ${opacity})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      requestAnimationFrame(drawStars);
+    }
+
+    window.addEventListener('resize', initStars);
+    initStars();
+    drawStars();
+  </script>
+</body>
+</html>

@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Para Ti ❤️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-pink-1: #ffd6e4;
+      --bg-pink-2: #f48fb1;
+      --bg-pink-3: #e91e63;
+      --card-bg: #fdf6f0;
+      --card-border: #e8d5c4;
+      --text-main: #3a2228;
+      --text-soft: #6e4750;
+      --accent: #c62828;
+      --accent-dark: #8e1616;
+      --letter-love: 2rem;
+      --letter: linear-gradient(135deg, #ff5c8a, #ff2e63);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at top, var(--bg-pink-1), var(--bg-pink-2) 60%, #d81b60);
+      overflow: hidden;
+      position: relative;
+      padding: 20px;
+    }
+
+    /* Corazones flotantes de fondo */
+    .hearts-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .floating-heart {
+      position: absolute;
+      bottom: -40px;
+      color: rgba(255, 255, 255, 0.45);
+      animation: floatUp linear infinite;
+      user-select: none;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) rotate(0deg) scale(0.8);
+        opacity: 0;
+      }
+      15% {
+        opacity: 0.75;
+      }
+      85% {
+        opacity: 0.5;
+      }
+      100% {
+        transform: translateY(-110vh) rotate(25deg) scale(1.15);
+        opacity: 0;
+      }
+    }
+
+    .Love_You {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      width: 98%;
+      max-width: 460px;
+      font-size: 2rem;
+      font-family: "Dancing Script", "Te Amo", cursive;
+      height: var(--letter-love);
+      transform: translateX(-50%);
+      background: var(--letter);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-align: center;
+      z-index: 5;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 6px rgba(136, 14, 79, 0.25));
+    }
+
+    .stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 440px;
+      min-height: 520px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Escena 1: Caja de regalo + Rosa */
+    .gift-scene {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      cursor: pointer;
+      transition: transform 0.3s ease, opacity 0.4s ease;
+    }
+
+    .gift-scene.hidden {
+      opacity: 0;
+      pointer-events: none;
+      position: absolute;
+      transform: scale(0.85);
+    }
+
+    .gift-composition {
+      position: relative;
+      width: 250px;
+      height: 230px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: gentleBounce 2.2s ease-in-out infinite;
+    }
+
+    @keyframes gentleBounce {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .gift-box-wrapper {
+      position: relative;
+      width: 150px;
+      height: 135px;
+      z-index: 2;
+    }
+
+    .gift-lid {
+      position: relative;
+      width: 164px;
+      height: 36px;
+      left: -7px;
+      background: linear-gradient(145deg, #ef5350, #b71c1c);
+      border-radius: 8px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
+      z-index: 3;
+      transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .gift-lid::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 26px;
+      height: 100%;
+      background: linear-gradient(180deg, #ffffff, #f8bbd0);
+    }
+
+    .bow {
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 74px;
+      height: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .bow-loop {
+      width: 34px;
+      height: 24px;
+      border: 6px solid #fff5f8;
+      border-radius: 50% 50% 10% 50%;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+
+    .bow-loop.right {
+      border-radius: 50% 50% 50% 10%;
+    }
+
+    .gift-body {
+      position: relative;
+      width: 150px;
+      height: 105px;
+      margin-top: -2px;
+      background: linear-gradient(160deg, #e53935, #9a0007);
+      border-radius: 0 0 12px 12px;
+      box-shadow: 0 14px 28px rgba(120, 0, 20, 0.35);
+      overflow: hidden;
+    }
+
+    .gift-body::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 26px;
+      height: 100%;
+      background: linear-gradient(180deg, #ffffff, #f8bbd0);
+    }
+
+    .rose-side {
+      position: absolute;
+      right: -12px;
+      bottom: 18px;
+      display: flex;
+      align-items: center;
+      transform: rotate(-14deg);
+      z-index: 4;
+    }
+
+    .rose-stem {
+      width: 78px;
+      height: 7px;
+      background: linear-gradient(90deg, #2e7d32, #4caf50);
+      border-radius: 6px;
+      position: relative;
+    }
+
+    .rose-leaf {
+      position: absolute;
+      top: -8px;
+      left: 34px;
+      width: 22px;
+      height: 12px;
+      background: #43a047;
+      border-radius: 100% 0 100% 0;
+      transform: rotate(-20deg);
+    }
+
+    .rose-flower {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ff5252, #c62828 65%, #7f0000);
+      box-shadow: 0 6px 14px rgba(127, 0, 0, 0.4), inset -4px -4px 10px rgba(0,0,0,0.25);
+      margin-left: -8px;
+      position: relative;
+    }
+
+    .rose-flower::after {
+      content: "✿";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 210, 215, 0.65);
+      font-size: 20px;
+    }
+
+    .tap-hint {
+      background: rgba(255, 255, 255, 0.92);
+      color: #880e4f;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      box-shadow: 0 8px 20px rgba(136, 14, 79, 0.22);
+      animation: pulseHint 1.8s ease-in-out infinite;
+    }
+
+    @keyframes pulseHint {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    /* Escena 2: Muñecos animados + Rosa + Botón para abrir carta */
+    .character-scene {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      animation: popIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .character-scene.active {
+      display: flex;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.75) translateY(20px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .character-stage {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 10px 24px 6px;
+    }
+
+    .muneco-img {
+      max-height: 295px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 14px 24px rgba(90, 15, 45, 0.28));
+      animation: hugBreath 3s ease-in-out infinite;
+    }
+
+    @keyframes hugBreath {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.025); }
+    }
+
+    .open-letter-btn {
+      background: linear-gradient(135deg, #e91e63, #ad1457);
+      color: #fff;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 999px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(173, 20, 87, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .open-letter-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 14px 26px rgba(173, 20, 87, 0.45);
+    }
+
+    /* Escena 3: Carta Romántica */
+    .letter-modal {
+      display: none;
+      position: relative;
+      width: 100%;
+      max-width: 390px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 34px 26px 26px;
+      box-shadow: 0 24px 50px rgba(68, 12, 34, 0.38);
+      color: var(--text-main);
+      animation: letterReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .letter-modal.active {
+      display: block;
+    }
+
+    @keyframes letterReveal {
+      0% { opacity: 0; transform: translateY(24px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .top-heart-badge {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid #f48fb1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      box-shadow: 0 6px 14px rgba(233, 30, 99, 0.25);
+    }
+
+    .close-x-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid #e3cfc0;
+      background: #f7ece3;
+      color: var(--text-soft);
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .letter-kicker {
+      text-align: center;
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #9e6b75;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .letter-title {
+      text-align: center;
+      font-family: 'Playfair Display', serif;
+      font-size: 1.75rem;
+      color: #2b151b;
+      margin-bottom: 18px;
+    }
+
+    .letter-body p {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.02rem;
+      line-height: 1.65;
+      color: var(--text-main);
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .letter-footer {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px dashed #e2cbb9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .signature-block {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .signature-label {
+      font-size: 0.75rem;
+      color: #9e6b75;
+    }
+
+    .signature-name {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.5rem;
+      color: #b71c1c;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .close-letter-btn {
+      background: #5d3a42;
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .close-letter-btn:hover {
+      background: #43272e;
+    }
+  </style>
+</head>
+<body>
+  <div class="hearts-bg" id="heartsBg"></div>
+
+  <main class="stage">
+    <!-- 1. Caja de regalo inicial -->
+    <section class="gift-scene" id="giftScene" onclick="revealCharacter()">
+      <div class="gift-composition">
+        <div class="gift-box-wrapper">
+          <div class="gift-lid" id="giftLid">
+            <div class="bow">
+              <div class="bow-loop"></div>
+              <div class="bow-loop right"></div>
+            </div>
+          </div>
+          <div class="gift-body"></div>
+        </div>
+
+        <div class="rose-side">
+          <div class="rose-stem">
+            <div class="rose-leaf"></div>
+          </div>
+          <div class="rose-flower"></div>
+        </div>
+      </div>
+      <div class="tap-hint">Toca la caja para abrir tu sorpresa ✨</div>
+    </section>
+
+    <!-- 2. Muñecos + Rosa (CORREGIDO) -->
+    <section class="character-scene" id="characterScene">
+      <div class="character-stage">
+        <!-- Ruta corregida relativa al archivo index.html en dia16 -->
+        <img src="../../assets/img/animacion pocoyo.png" alt="Pareja de muñecos abrazados" class="muneco-img" />
+        <div class="rose-side" style="right: -8px; bottom: 10px;">
+          <div class="rose-stem">
+            <div class="rose-leaf"></div>
+          </div>
+          <div class="rose-flower"></div>
+        </div>
+      </div>
+      <button class="open-letter-btn" onclick="openLetter()">Leer carta 💌</button>
+    </section>
+
+    <!-- 3. Carta romántica -->
+    <article class="letter-modal" id="letterModal">
+      <div class="top-heart-badge">❤️</div>
+      <button class="close-x-btn" aria-label="Cerrar" onclick="closeLetter()">✕</button>
+
+      <div class="letter-kicker">Para ti, con todo mi amor</div>
+      <h1 class="letter-title">Te Amo muchísimo</h1>
+
+      <div class="letter-body">
+        <p>
+          Cada momento a tu lado es el regalo más bonito que la vida me ha dado. Gracias por llenar mis días de ternura, alegría y tanto amor.
+        </p>
+        <p>
+          Quería darte esta pequeña sorpresa para recordarte lo especial que eres para mí y cuánto te llevo en mi corazón en cada instante.
+        </p>
+      </div>
+
+      <div class="letter-footer">
+        <div class="signature-block">
+          <span class="signature-label">Siempre tuyo,</span>
+          <span class="signature-name">Te Amo</span>
+        </div>
+        <button class="close-letter-btn" onclick="closeLetter()">Cerrar carta</button>
+      </div>
+    </article>
+  </main>
+
+  <div class="Love_You">Te Amo</div>
+
+  <script>
+    const heartsBg = document.getElementById("heartsBg");
+    const heartSymbols = ["♥", "♡", "❤"];
+
+    for (let i = 0; i < 22; i++) {
+      const heart = document.createElement("span");
+      heart.className = "floating-heart";
+      heart.textContent = heartSymbols[i % heartSymbols.length];
+      heart.style.left = `${Math.random() * 100}%`;
+      heart.style.fontSize = `${14 + Math.random() * 22}px`;
+      heart.style.animationDuration = `${7 + Math.random() * 8}s`;
+      heart.style.animationDelay = `${Math.random() * 6}s`;
+      heartsBg.appendChild(heart);
+    }
+
+    function revealCharacter() {
+      const lid = document.getElementById("giftLid");
+      const giftScene = document.getElementById("giftScene");
+      const characterScene = document.getElementById("characterScene");
+
+      lid.style.transform = "translateY(-36px) rotate(-14deg)";
+      setTimeout(() => {
+        giftScene.classList.add("hidden");
+        characterScene.classList.add("active");
+      }, 360);
+    }
+
+    function openLetter() {
+      document.getElementById("characterScene").classList.remove("active");
+      document.getElementById("letterModal").classList.add("active");
+    }
+
+    function closeLetter() {
+      document.getElementById("letterModal").classList.remove("active");
+      document.getElementById("characterScene").classList.add("active");
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+1) Abre la carpeta en Visual Studio Code.
+2) Instala la extensión "Live Server" y haz clic derecho en index.html > Open with Live Server.
+3) Edita TODO el contenido en js/config.js.
+4) Copia tu carpeta Museo (completa, con descripciones/audios y fotos) dentro de experiencias/museo/.
+5) Para probar días futuros: abre index.html?dia=24 (en Live Server: http://127.0.0.1:5500/index.html?dia=24).

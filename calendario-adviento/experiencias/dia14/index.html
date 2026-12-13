@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rompecabezas del Corazón</title>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Quicksand', sans-serif;
+      background: linear-gradient(135deg, #ff7eb3 0%, #ff5c8a 50%, #ff3b77 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Corazones flotantes de fondo */
+    .bg-hearts {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .floating-heart {
+      position: absolute;
+      bottom: -30px;
+      color: rgba(255, 255, 255, 0.35);
+      animation: floatUp linear infinite;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) rotate(0deg) scale(0.8);
+        opacity: 0;
+      }
+      15% { opacity: 0.7; }
+      85% { opacity: 0.7; }
+      100% {
+        transform: translateY(-110vh) rotate(25deg) scale(1.1);
+        opacity: 0;
+      }
+    }
+
+    /* ================= PANTALLA DE INICIO ================= */
+    .welcome-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(92, 12, 42, 0.55);
+      backdrop-filter: blur(7px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    .welcome-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .welcome-card {
+      width: min(92vw, 440px);
+      background: #fff8fa;
+      border: 3px solid #ff75a0;
+      border-radius: 24px;
+      padding: 32px 26px;
+      text-align: center;
+      color: #5c142e;
+      box-shadow: 0 22px 50px rgba(70, 5, 30, 0.35);
+    }
+
+    .welcome-badge {
+      display: inline-block;
+      background: #ffe0ea;
+      color: #c9184a;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      letter-spacing: 0.5px;
+    }
+
+    .welcome-card h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.65rem, 4vw, 2.15rem);
+      color: #800f2f;
+      margin-bottom: 12px;
+    }
+
+    .welcome-card p {
+      font-size: 0.98rem;
+      line-height: 1.6;
+      color: #591c31;
+      margin-bottom: 24px;
+    }
+
+    .btn-start {
+      background: linear-gradient(135deg, #ff4d8d, #d90452);
+      color: #fff;
+      border: none;
+      padding: 13px 36px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(217, 4, 82, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-start:hover {
+      transform: translateY(-2px) scale(1.04);
+      box-shadow: 0 14px 28px rgba(217, 4, 82, 0.45);
+    }
+
+    /* ================= TARJETA PRINCIPAL DEL JUEGO ================= */
+    .puzzle-shell {
+      position: relative;
+      z-index: 5;
+      width: min(96vw, 940px);
+      background: #fff7fa;
+      border-radius: 26px;
+      padding: 20px 22px 24px;
+      box-shadow: 0 24px 60px rgba(95, 10, 45, 0.32);
+      border: 3px solid rgba(255, 255, 255, 0.85);
+    }
+
+    .puzzle-header {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .puzzle-header h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.55rem, 3.6vw, 2.2rem);
+      color: #7a1237;
+    }
+
+    .board-frame {
+      position: relative;
+      background: #ffffff;
+      border: 3px solid #ff9ebb;
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: inset 0 0 20px rgba(255, 130, 170, 0.12);
+      overflow: hidden;
+    }
+
+    #puzzleCanvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #puzzleCanvas.dragging {
+      cursor: grabbing;
+    }
+
+    /* Botones inferiores como en el video */
+    .controls-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .btn-action {
+      border: none;
+      padding: 9px 22px;
+      border-radius: 10px;
+      font-family: 'Quicksand', sans-serif;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-action:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+    }
+
+    .btn-view {
+      background: #198754;
+      box-shadow: 0 5px 14px rgba(25, 135, 84, 0.28);
+    }
+
+    .btn-reset {
+      background: #dc3545;
+      box-shadow: 0 5px 14px rgba(220, 53, 69, 0.28);
+    }
+
+    /* ================= MODAL VER IMAGEN COMPLETA ================= */
+    .preview-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(35, 5, 18, 0.72);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .preview-modal.open {
+      display: flex;
+    }
+
+    .preview-box {
+      background: #fff;
+      padding: 16px;
+      border-radius: 18px;
+      max-width: min(90vw, 440px);
+      text-align: center;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.4);
+    }
+
+    .preview-box img {
+      width: 100%;
+      border-radius: 12px;
+      display: block;
+      margin-bottom: 12px;
+    }
+
+    /* ================= VENTANA FINAL AL COMPLETAR ================= */
+    .win-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 10, 18, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .win-overlay.open {
+      display: flex;
+    }
+
+    .win-card {
+      background: #fff8fa;
+      border: 3px solid #ff75a0;
+      border-radius: 16px;
+      padding: 24px 28px;
+      text-align: center;
+      max-width: min(90vw, 420px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .win-card h3 {
+      font-family: 'Quicksand', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #6d1032;
+      margin-bottom: 18px;
+    }
+
+    .btn-cerrar {
+      background: #e11d48;
+      color: #fff;
+      border: none;
+      padding: 8px 24px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(225, 29, 72, 0.35);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Corazones decorativos de fondo -->
+  <div class="bg-hearts" id="bgHearts"></div>
+
+  <!-- 1. VENTANA DE INICIO -->
+  <div class="welcome-overlay" id="welcomeScreen">
+    <div class="welcome-card">
+      <span class="welcome-badge">PARA TI ♥</span>
+      <h1>Rompecabezas del Corazón</h1>
+      <p>
+        ¿Te animas a armar este rompecabezas pieza por pieza?
+        Arrastra cada ficha a su lugar en el tablero para descubrir la imagen completa.
+      </p>
+      <button class="btn-start" id="startGameBtn">Iniciar</button>
+    </div>
+  </div>
+
+  <!-- 2. ESCENA DEL ROMPECABEZAS -->
+  <main class="puzzle-shell">
+    <header class="puzzle-header">
+      <h2>Rompecabezas del Corazón</h2>
+    </header>
+
+    <div class="board-frame">
+      <canvas id="puzzleCanvas"></canvas>
+    </div>
+
+    <div class="controls-row">
+      <button class="btn-action btn-view" id="viewImageBtn">Ver Imagen</button>
+      <button class="btn-action btn-reset" id="resetPuzzleBtn">Reiniciar</button>
+    </div>
+  </main>
+
+  <!-- MODAL DE GUÍA (VER IMAGEN) -->
+  <div class="preview-modal" id="previewModal">
+    <div class="preview-box">
+      <img id="previewImg" src="" alt="Imagen de referencia" />
+      <button class="btn-cerrar" id="closePreviewBtn">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- 3. VENTANA FINAL AL COMPLETAR -->
+  <div class="win-overlay" id="winModal">
+    <div class="win-card">
+      <h3>¡Rompecabezas completado, mi amor! ❤️</h3>
+      <button class="btn-cerrar" id="closeWinBtn">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- MÚSICA DE FONDO (se activa al pulsar Iniciar) -->
+  <audio id="bgMusic" src="tu-cancion.mp3" loop preload="auto"></audio>
+
+  <script>
+    /* =====================================================================
+       CONFIGURACIÓN: CAMBIA AQUÍ TU IMAGEN, CANCIÓN Y TAMAÑO DE CUADRÍCULA
+       ===================================================================== */
+    const RUTA_IMAGEN = "../../assets/img/dia5 rompecabeza.jpeg";   // Cambia por tu imagen (ej. "img/recuerdo.jpg")
+    const RUTA_CANCION = "../../assets/audio/Phillip Phillips - Gone, Gone, Gone [Custom Instrumental].mp3"; // Cambia por tu canción (ej. "audio/cancion.mp3")
+    const ROWS = 4; // Filas del rompecabezas
+    const COLS = 4; // Columnas del rompecabezas
+
+    const bgMusic = document.getElementById("bgMusic");
+    bgMusic.src = RUTA_CANCION;
+
+    const previewImg = document.getElementById("previewImg");
+    previewImg.src = RUTA_IMAGEN;
+
+    // Generar corazoncitos flotantes alrededor
+    const bgHeartsContainer = document.getElementById("bgHearts");
+    const heartChars = ["♥", "♡", "❤"];
+    for (let i = 0; i < 24; i++) {
+      const span = document.createElement("span");
+      span.className = "floating-heart";
+      span.textContent = heartChars[i % heartChars.length];
+      span.style.left = `${Math.random() * 100}%`;
+      span.style.fontSize = `${Math.random() * 14 + 12}px`;
+      span.style.animationDuration = `${Math.random() * 6 + 7}s`;
+      span.style.animationDelay = `${Math.random() * 6}s`;
+      bgHeartsContainer.appendChild(span);
+    }
+
+    /* =====================================================================
+       LÓGICA DEL ROMPECABEZAS CON PIEZAS ENCAJABLES
+       ===================================================================== */
+    const canvas = document.getElementById("puzzleCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let sourceImage = new Image();
+    sourceImage.crossOrigin = "anonymous";
+    sourceImage.src = RUTA_IMAGEN;
+
+    // Dimensiones lógicas del lienzo
+    const STAGE_W = 860;
+    const STAGE_H = 440;
+    canvas.width = STAGE_W;
+    canvas.height = STAGE_H;
+
+    // Zona izquierda: tablero destino | Zona derecha: bandeja de piezas
+    const BOARD_W = 400;
+    const BOARD_H = 400;
+    const BOARD_X = 20;
+    const BOARD_Y = 20;
+
+    const PIECE_W = BOARD_W / COLS;
+    const PIECE_H = BOARD_H / ROWS;
+    const SNAP_DISTANCE = 26;
+
+    let pieces = [];
+    let draggedPiece = null;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+    let isCompleted = false;
+
+    // Define pestañas (1 = saliente, -1 = entrante, 0 = borde recto) para cada pieza
+    function generateTabsMatrix() {
+      const tabs = Array.from({ length: ROWS }, () =>
+        Array.from({ length: COLS }, () => ({ top: 0, right: 0, bottom: 0, left: 0 }))
+      );
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (c < COLS - 1) {
+            const dir = Math.random() > 0.5 ? 1 : -1;
+            tabs[r][c].right = dir;
+            tabs[r][c + 1].left = -dir;
+          }
+          if (r < ROWS - 1) {
+            const dir = Math.random() > 0.5 ? 1 : -1;
+            tabs[r][c].bottom = dir;
+            tabs[r + 1][c].top = -dir;
+          }
+        }
+      }
+      return tabs;
+    }
+
+    // Dibuja el contorno de una ficha con pestañas
+    function tracePiecePath(context, x, y, w, h, pTabs) {
+      const tabSize = Math.min(w, h) * 0.2;
+      const neck = tabSize * 0.45;
+
+      context.beginPath();
+      context.moveTo(x, y);
+
+      // Borde superior
+      if (pTabs.top !== 0) {
+        const midX = x + w / 2;
+        const dir = pTabs.top;
+        context.lineTo(midX - neck, y);
+        context.bezierCurveTo(
+          midX - neck, y - tabSize * dir,
+          midX + neck, y - tabSize * dir,
+          midX + neck, y
+        );
+      }
+      context.lineTo(x + w, y);
+
+      // Borde derecho
+      if (pTabs.right !== 0) {
+        const midY = y + h / 2;
+        const dir = pTabs.right;
+        context.lineTo(x + w, midY - neck);
+        context.bezierCurveTo(
+          x + w + tabSize * dir, midY - neck,
+          x + w + tabSize * dir, midY + neck,
+          x + w, midY + neck
+        );
+      }
+      context.lineTo(x + w, y + h);
+
+      // Borde inferior
+      if (pTabs.bottom !== 0) {
+        const midX = x + w / 2;
+        const dir = pTabs.bottom;
+        context.lineTo(midX + neck, y + h);
+        context.bezierCurveTo(
+          midX + neck, y + h + tabSize * dir,
+          midX - neck, y + h + tabSize * dir,
+          midX - neck, y + h
+        );
+      }
+      context.lineTo(x, y + h);
+
+      // Borde izquierdo
+      if (pTabs.left !== 0) {
+        const midY = y + h / 2;
+        const dir = pTabs.left;
+        context.lineTo(x, midY + neck);
+        context.bezierCurveTo(
+          x - tabSize * dir, midY + neck,
+          x - tabSize * dir, midY - neck,
+          x, midY - neck
+        );
+      }
+      context.lineTo(x, y);
+      context.closePath();
+    }
+
+    // Pre-renderiza cada ficha en un canvas temporal para arrastrarla con fluidez
+    function buildPieces() {
+      const tabsMatrix = generateTabsMatrix();
+      const pad = Math.round(Math.min(PIECE_W, PIECE_H) * 0.28);
+      pieces = [];
+
+      // Calcular recorte proporcional de la imagen fuente
+      const imgAspect = sourceImage.width / sourceImage.height;
+      const boardAspect = BOARD_W / BOARD_H;
+      let sx = 0, sy = 0, sw = sourceImage.width, sh = sourceImage.height;
+
+      if (imgAspect > boardAspect) {
+        sw = sourceImage.height * boardAspect;
+        sx = (sourceImage.width - sw) / 2;
+      } else {
+        sh = sourceImage.width / boardAspect;
+        sy = (sourceImage.height - sh) / 2;
+      }
+
+      const srcPieceW = sw / COLS;
+      const srcPieceH = sh / ROWS;
+      const scaleX = PIECE_W / srcPieceW;
+      const scaleY = PIECE_H / srcPieceH;
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const pTabs = tabsMatrix[r][c];
+          const offCanvas = document.createElement("canvas");
+          offCanvas.width = PIECE_W + pad * 2;
+          offCanvas.height = PIECE_H + pad * 2;
+          const pCtx = offCanvas.getContext("2d");
+
+          pCtx.save();
+          tracePiecePath(pCtx, pad, pad, PIECE_W, PIECE_H, pTabs);
+          pCtx.clip();
+
+          // Dibujar la porción correspondiente de la imagen con margen para pestañas
+          const cropX = sx + c * srcPieceW - pad / scaleX;
+          const cropY = sy + r * srcPieceH - pad / scaleY;
+          const cropW = srcPieceW + (pad * 2) / scaleX;
+          const cropH = srcPieceH + (pad * 2) / scaleY;
+
+          pCtx.drawImage(
+            sourceImage,
+            cropX, cropY, cropW, cropH,
+            0, 0, offCanvas.width, offCanvas.height
+          );
+          pCtx.restore();
+
+          // Borde sutil de la ficha
+          pCtx.save();
+          tracePiecePath(pCtx, pad, pad, PIECE_W, PIECE_H, pTabs);
+          pCtx.strokeStyle = "rgba(120, 20, 60, 0.45)";
+          pCtx.lineWidth = 1.6;
+          pCtx.stroke();
+          pCtx.restore();
+
+          const targetX = BOARD_X + c * PIECE_W - pad;
+          const targetY = BOARD_Y + r * PIECE_H - pad;
+
+          pieces.push({
+            row: r,
+            col: c,
+            pad,
+            offCanvas,
+            width: offCanvas.width,
+            height: offCanvas.height,
+            targetX,
+            targetY,
+            x: targetX,
+            y: targetY,
+            locked: false
+          });
+        }
+      }
+
+      shufflePiecesToTray();
+      isCompleted = false;
+      drawScene();
+    }
+
+    // Coloca las piezas mezcladas en el panel derecho
+    function shufflePiecesToTray() {
+      const trayMinX = BOARD_X + BOARD_W + 24;
+      const trayMaxX = STAGE_W - PIECE_W - 24;
+      const trayMinY = 24;
+      const trayMaxY = STAGE_H - PIECE_H - 24;
+
+      const shuffled = [...pieces].sort(() => Math.random() - 0.5);
+      shuffled.forEach((p, idx) => {
+        p.locked = false;
+        const colSlots = 2;
+        const rowSlots = Math.ceil(shuffled.length / colSlots);
+        const slotCol = idx % colSlots;
+        const slotRow = Math.floor(idx / colSlots);
+
+        const baseX = trayMinX + slotCol * ((trayMaxX - trayMinX) / colSlots) + (Math.random() * 18 - 9);
+        const baseY = trayMinY + slotRow * ((trayMaxY - trayMinY) / rowSlots) + (Math.random() * 14 - 7);
+
+        p.x = Math.max(trayMinX - p.pad, Math.min(STAGE_W - p.width + 8, baseX - p.pad));
+        p.y = Math.max(trayMinY - p.pad, Math.min(STAGE_H - p.height + 8, baseY - p.pad));
+      });
+    }
+
+    function drawScene() {
+      ctx.clearRect(0, 0, STAGE_W, STAGE_H);
+
+      // Fondo del tablero izquierdo
+      ctx.save();
+      ctx.fillStyle = "#fff0f5";
+      ctx.fillRect(BOARD_X, BOARD_Y, BOARD_W, BOARD_H);
+
+      // Guías punteadas de las celdas
+      ctx.strokeStyle = "rgba(235, 120, 160, 0.35)";
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([5, 5]);
+      for (let r = 0; r <= ROWS; r++) {
+        const y = BOARD_Y + r * PIECE_H;
+        ctx.beginPath();
+        ctx.moveTo(BOARD_X, y);
+        ctx.lineTo(BOARD_X + BOARD_W, y);
+        ctx.stroke();
+      }
+      for (let c = 0; c <= COLS; c++) {
+        const x = BOARD_X + c * PIECE_W;
+        ctx.beginPath();
+        ctx.moveTo(x, BOARD_Y);
+        ctx.lineTo(x, BOARD_Y + BOARD_H);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Marco del tablero
+      ctx.strokeStyle = "#ff85ad";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(BOARD_X, BOARD_Y, BOARD_W, BOARD_H);
+
+      // Separador de la bandeja derecha
+      ctx.fillStyle = "rgba(255, 192, 213, 0.25)";
+      ctx.fillRect(BOARD_X + BOARD_W + 14, BOARD_Y, STAGE_W - (BOARD_X + BOARD_W + 34), BOARD_H);
+      ctx.restore();
+
+      // Dibujar piezas (primero las encajadas, luego las libres, y al final la arrastrada)
+      const lockedList = pieces.filter((p) => p.locked);
+      const freeList = pieces.filter((p) => !p.locked && p !== draggedPiece);
+
+      [...lockedList, ...freeList].forEach((p) => {
+        ctx.drawImage(p.offCanvas, p.x, p.y);
+      });
+
+      if (draggedPiece) {
+        ctx.save();
+        ctx.shadowColor = "rgba(120, 10, 50, 0.35)";
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 6;
+        ctx.drawImage(draggedPiece.offCanvas, draggedPiece.x, draggedPiece.y);
+        ctx.restore();
+      }
+    }
+
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = STAGE_W / rect.width;
+      const scaleY = STAGE_H / rect.height;
+      return {
+        x: (e.clientX - rect.left) * scaleX,
+        y: (e.clientY - rect.top) * scaleY
+      };
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (isCompleted) return;
+      const pos = getPointerPos(e);
+
+      // Buscar de arriba hacia abajo entre las fichas no bloqueadas
+      for (let i = pieces.length - 1; i >= 0; i--) {
+        const p = pieces[i];
+        if (p.locked) continue;
+
+        if (
+          pos.x >= p.x + p.pad * 0.4 &&
+          pos.x <= p.x + p.width - p.pad * 0.4 &&
+          pos.y >= p.y + p.pad * 0.4 &&
+          pos.y <= p.y + p.height - p.pad * 0.4
+        ) {
+          draggedPiece = p;
+          dragOffsetX = pos.x - p.x;
+          dragOffsetY = pos.y - p.y;
+
+          // Mover al frente
+          pieces.splice(i, 1);
+          pieces.push(p);
+
+          canvas.classList.add("dragging");
+          canvas.setPointerCapture(e.pointerId);
+          drawScene();
+          break;
+        }
+      }
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!draggedPiece) return;
+      const pos = getPointerPos(e);
+
+      const newX = pos.x - dragOffsetX;
+      const newY = pos.y - dragOffsetY;
+
+      draggedPiece.x = Math.max(-draggedPiece.pad, Math.min(STAGE_W - draggedPiece.width + draggedPiece.pad, newX));
+      draggedPiece.y = Math.max(-draggedPiece.pad, Math.min(STAGE_H - draggedPiece.height + draggedPiece.pad, newY));
+
+      drawScene();
+    });
+
+    canvas.addEventListener("pointerup", () => {
+      if (!draggedPiece) return;
+
+      const dist = Math.hypot(draggedPiece.x - draggedPiece.targetX, draggedPiece.y - draggedPiece.targetY);
+      if (dist <= SNAP_DISTANCE) {
+        draggedPiece.x = draggedPiece.targetX;
+        draggedPiece.y = draggedPiece.targetY;
+        draggedPiece.locked = true;
+      }
+
+      draggedPiece = null;
+      canvas.classList.remove("dragging");
+      drawScene();
+
+      if (pieces.every((p) => p.locked) && !isCompleted) {
+        isCompleted = true;
+        setTimeout(() => {
+          document.getElementById("winModal").classList.add("open");
+        }, 300);
+      }
+    });
+
+    sourceImage.onload = () => {
+      buildPieces();
+    };
+
+    // Si la imagen no carga (por ejemplo, ruta aún no configurada), dibuja una imagen de respaldo bonita
+    sourceImage.onerror = () => {
+      const fallback = document.createElement("canvas");
+      fallback.width = 400;
+      fallback.height = 400;
+      const fCtx = fallback.getContext("2d");
+      const grad = fCtx.createLinearGradient(0, 0, 400, 400);
+      grad.addColorStop(0, "#ff9ebb");
+      grad.addColorStop(0.5, "#ff5c8a");
+      grad.addColorStop(1, "#ffb3c6");
+      fCtx.fillStyle = grad;
+      fCtx.fillRect(0, 0, 400, 400);
+
+      fCtx.fillStyle = "#ffffff";
+      fCtx.font = "bold 28px Quicksand, sans-serif";
+      fCtx.textAlign = "center";
+      fCtx.fillText("♥ TU IMAGEN AQUÍ ♥", 200, 195);
+      fCtx.font = "600 16px Quicksand, sans-serif";
+      fCtx.fillText("Configura RUTA_IMAGEN en el código", 200, 230);
+
+      previewImg.src = fallback.toDataURL();
+      sourceImage.src = fallback.toDataURL();
+    };
+
+    /* =====================================================================
+       BOTONES DE INICIO, MÚSICA, VER IMAGEN Y REINICIAR
+       ===================================================================== */
+    const welcomeScreen = document.getElementById("welcomeScreen");
+    const startGameBtn = document.getElementById("startGameBtn");
+    const viewImageBtn = document.getElementById("viewImageBtn");
+    const resetPuzzleBtn = document.getElementById("resetPuzzleBtn");
+    const previewModal = document.getElementById("previewModal");
+    const closePreviewBtn = document.getElementById("closePreviewBtn");
+    const winModal = document.getElementById("winModal");
+    const closeWinBtn = document.getElementById("closeWinBtn");
+
+    startGameBtn.addEventListener("click", () => {
+      welcomeScreen.classList.add("hidden");
+      bgMusic.currentTime = 0;
+      bgMusic.play().catch((err) => {
+        console.log("Verifica la ruta de la canción:", err);
+      });
+    });
+
+    viewImageBtn.addEventListener("click", () => {
+      previewModal.classList.add("open");
+    });
+
+    closePreviewBtn.addEventListener("click", () => {
+      previewModal.classList.remove("open");
+    });
+
+    resetPuzzleBtn.addEventListener("click", () => {
+      winModal.classList.remove("open");
+      buildPieces();
+    });
+
+    closeWinBtn.addEventListener("click", () => {
+      winModal.classList.remove("open");
+    });
+  </script>
+</body>
+</html>

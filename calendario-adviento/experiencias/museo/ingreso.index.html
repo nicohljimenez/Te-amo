@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bienvenidos a nuestro museo de recuerdos ✨</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(160deg, #fff2f7 0%, #ffe3ec 55%, #f8ebff 100%);
+      color: #4a2c3a;
+      font-family: "Georgia", serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Fondo animado con corazones pequeños moviéndose de lado a lado */
+    .fondo-corazones {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .corazon-flotante {
+      position: absolute;
+      opacity: 0.55;
+      animation: flotarLadoALado var(--duracion, 14s) ease-in-out infinite alternate;
+      animation-delay: var(--retraso, 0s);
+      user-select: none;
+    }
+
+    @keyframes flotarLadoALado {
+      0% {
+        transform: translate(0, 0) rotate(-10deg) scale(0.95);
+      }
+      50% {
+        transform: translate(var(--despX, 60px), -18px) rotate(8deg) scale(1.08);
+      }
+      100% {
+        transform: translate(calc(var(--despX, 60px) * -0.8), 16px) rotate(-6deg) scale(0.95);
+      }
+    }
+
+    .tarjeta-intro {
+      position: relative;
+      z-index: 1;
+      max-width: 540px;
+      width: 100%;
+      background: rgba(255, 252, 254, 0.92);
+      border: 2px solid #ffffff;
+      border-radius: 26px;
+      padding: 42px 28px;
+      box-shadow: 0 20px 45px rgba(185, 125, 155, 0.24);
+    }
+
+    .corazon-intro {
+      font-size: 44px;
+      margin-bottom: 14px;
+      display: inline-block;
+      animation: latidoSuave 2.2s ease-in-out infinite;
+    }
+
+    @keyframes latidoSuave {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+
+    h1 {
+      font-size: clamp(24px, 4.5vw, 36px);
+      color: #8f43d6;
+      line-height: 1.25;
+      margin-bottom: 24px;
+    }
+
+    .btn-ingresar {
+      display: inline-block;
+      text-decoration: none;
+      padding: 13px 32px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ff9ebb, #d8a7ff);
+      color: #451e33;
+      font-family: "Segoe UI", sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      border: 2px solid #ffffff;
+      box-shadow: 0 8px 20px rgba(190, 120, 165, 0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-ingresar:hover {
+      transform: scale(1.05);
+      box-shadow: 0 12px 24px rgba(190, 120, 165, 0.38);
+    }
+
+    .btn-musica-intro {
+      position: relative;
+      z-index: 1;
+      margin-top: 1cm;
+      padding: 10px 22px;
+      border-radius: 999px;
+      border: 1.5px solid #ebb8cd;
+      background: rgba(255, 255, 255, 0.94);
+      color: #5c2d46;
+      font-family: "Segoe UI", sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(185, 125, 155, 0.2);
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .btn-musica-intro:hover {
+      background: #ffe6ef;
+      transform: scale(1.03);
+    }
+  </style>
+</head>
+<body>
+  <div class="fondo-corazones" id="fondoCorazones"></div>
+
+  <main class="tarjeta-intro">
+    <span class="corazon-intro">💗</span>
+    <h1>Bienvenidos a nuestro museo de recuerdos</h1>
+    <!-- Cambia "museo.html" por el nombre exacto del archivo donde tienes los recuerdos -->
+    <a href="index.html" class="btn-ingresar">Ingresa</a>
+  </main>
+
+  <button type="button" class="btn-musica-intro" id="btnMusicaIntro">
+    dale clic para escuchar la música
+  </button>
+
+  <script>
+    // 1. Corazones pequeños en tonos pastel moviéndose de lado a lado
+    const fondoCorazones = document.getElementById("fondoCorazones");
+    const coloresCorazon = ["#ffafcc", "#ffc8dd", "#cdb4db", "#bde0fe", "#f497b6"];
+
+    for (let i = 0; i < 24; i++) {
+      const corazon = document.createElement("span");
+      corazon.className = "corazon-flotante";
+      corazon.textContent = "♥";
+      corazon.style.left = `${Math.random() * 96}%`;
+      corazon.style.top = `${Math.random() * 96}%`;
+      corazon.style.fontSize = `${12 + Math.random() * 14}px`;
+      corazon.style.color = coloresCorazon[i % coloresCorazon.length];
+      corazon.style.setProperty("--duracion", `${9 + Math.random() * 10}s`);
+      corazon.style.setProperty("--retraso", `${-Math.random() * 10}s`);
+      corazon.style.setProperty("--despX", `${(Math.random() > 0.5 ? 1 : -1) * (45 + Math.random() * 75)}px`);
+      fondoCorazones.appendChild(corazon);
+    }
+
+    // 2. Pon aquí el nombre exacto de tu canción dentro de descripciones/audios/
+    const RUTA_MUSICA_INTRO = "descripciones/audios/Phillip Phillips - Gone, Gone, Gone [Custom Instrumental].mp3";
+
+    const audioIntro = new Audio(encodeURI(RUTA_MUSICA_INTRO));
+    audioIntro.loop = true;
+
+    const btnMusicaIntro = document.getElementById("btnMusicaIntro");
+    let sonandoIntro = false;
+
+    if (btnMusicaIntro) {
+      btnMusicaIntro.addEventListener("click", () => {
+        if (!sonandoIntro) {
+          audioIntro.play().then(() => {
+            sonandoIntro = true;
+            btnMusicaIntro.textContent = "⏸ Pausar música";
+          }).catch(() => {
+            btnMusicaIntro.textContent = "⚠ Revisa el nombre o ruta del archivo";
+          });
+        } else {
+          audioIntro.pause();
+          sonandoIntro = false;
+          btnMusicaIntro.textContent = "dale clic para escuchar la música";
+        }
+      });
+    }
+  </script>
+</body>
+</html>

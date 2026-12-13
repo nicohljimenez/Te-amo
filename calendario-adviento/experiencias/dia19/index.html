@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Siempre elijo amarte</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow: hidden;
+      background: #07070c;
+      color: #fff;
+    }
+
+    .scene {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+
+    .scene.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* ================= ETAPA 1: CANDADO ================= */
+    #lockScene {
+      background: linear-gradient(135deg, #f3a1c8 0%, #d49be8 52%, #b89cf0 100%);
+      padding: 20px;
+      text-align: center;
+    }
+
+    .lock-heading {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 5vw, 3.3rem);
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 3px 14px rgba(120, 35, 95, 0.25);
+      margin-bottom: 26px;
+    }
+
+    .padlock-body {
+      position: relative;
+      width: min(92vw, 350px);
+      background: #f5b7c6;
+      border: 3px solid #e598ac;
+      border-radius: 26px;
+      padding: 135px 22px 28px;
+      margin-top: 75px;
+      box-shadow: 0 18px 40px rgba(95, 25, 75, 0.24);
+    }
+
+    .padlock-shackle {
+      position: absolute;
+      top: -88px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 175px;
+      height: 115px;
+      border: 22px solid #f7c7d3;
+      border-bottom: none;
+      border-radius: 95px 95px 0 0;
+      box-shadow: inset 0 6px 10px rgba(255, 255, 255, 0.55), 0 6px 14px rgba(120, 35, 95, 0.14);
+      z-index: -1;
+    }
+
+    .dials-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .dial-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dial-btn {
+      width: 44px;
+      height: 26px;
+      border: none;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.75);
+      color: #8f3b5b;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .dial-btn:hover {
+      background: #ffffff;
+      transform: scale(1.06);
+    }
+
+    .dial-window {
+      width: 68px;
+      height: 58px;
+      background: #fff9fb;
+      border: 2px solid #e395aa;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: #6d2442;
+      letter-spacing: 1px;
+      box-shadow: inset 0 3px 8px rgba(143, 59, 91, 0.12);
+    }
+
+    .lock-caption {
+      font-size: 0.95rem;
+      color: #7c2d4d;
+      font-weight: 500;
+      min-height: 24px;
+    }
+
+    .lock-status {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #6d2442;
+      min-height: 20px;
+    }
+
+    .shake {
+      animation: shakeAnim 0.35s ease;
+    }
+
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    /* ================= ETAPA 2: CORAZÓN DE PARTÍCULAS ================= */
+    #heartScene {
+      background: radial-gradient(circle at center, #141124 0%, #06060a 100%);
+      z-index: 20;
+    }
+
+    #particleCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .view-letter-btn {
+      position: relative;
+      z-index: 25;
+      margin-top: 390px;
+      padding: 12px 30px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(255, 190, 215, 0.65);
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(255, 105, 165, 0.35);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .view-letter-btn:hover {
+      transform: scale(1.06);
+      background: rgba(255, 120, 175, 0.28);
+    }
+
+    /* ================= ETAPA 3: CARTA ("PARA TI") ================= */
+    #letterScene {
+      background: #f9dfe6;
+      z-index: 30;
+      padding: 20px;
+    }
+
+    .letter-card {
+      position: relative;
+      width: min(94vw, 540px);
+      max-height: 88vh;
+      background: #fff9fb;
+      border-radius: 20px;
+      padding: 28px 26px 32px;
+      color: #3a232c;
+      box-shadow: 0 20px 50px rgba(120, 35, 65, 0.18);
+      overflow-y: auto;
+    }
+
+    .close-letter-btn {
+      position: sticky;
+      top: 0;
+      float: right;
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 50%;
+      background: #f3c6d3;
+      color: #7c2645;
+      font-size: 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease;
+    }
+
+    .close-letter-btn:hover {
+      background: #e8a8bc;
+    }
+
+    .letter-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.8rem;
+      color: #7c2645;
+      margin-bottom: 18px;
+    }
+
+    /* Espacio para tu imagen */
+    .letter-image-wrapper {
+      width: 100%;
+      max-width: 280px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto 22px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #f6e7ec;
+      border: 1.5px solid #edd0d9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .letter-image-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Espacio para escribir tu carta */
+    .letter-body {
+      font-size: 0.98rem;
+      line-height: 1.7;
+      color: #422933;
+      white-space: pre-line;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= ETAPA 1: CANDADO (CLAVE: 01 08 26) ================= -->
+  <section class="scene" id="lockScene">
+    <h1 class="lock-heading">Siempre elijo amarte</h1>
+
+    <div class="padlock-body" id="padlockCard">
+      <div class="padlock-shackle"></div>
+
+      <div class="dials-row">
+        <!-- Rueda 1 -->
+        <div class="dial-box">
+          <button class="dial-btn" data-dial="0" data-dir="1" aria-label="Subir rueda 1">▲</button>
+          <div class="dial-window" id="dial-0">00</div>
+          <button class="dial-btn" data-dial="0" data-dir="-1" aria-label="Bajar rueda 1">▼</button>
+        </div>
+
+        <!-- Rueda 2 -->
+        <div class="dial-box">
+          <button class="dial-btn" data-dial="1" data-dir="1" aria-label="Subir rueda 2">▲</button>
+          <div class="dial-window" id="dial-1">00</div>
+          <button class="dial-btn" data-dial="1" data-dir="-1" aria-label="Bajar rueda 2">▼</button>
+        </div>
+
+        <!-- Rueda 3 -->
+        <div class="dial-box">
+          <button class="dial-btn" data-dial="2" data-dir="1" aria-label="Subir rueda 3">▲</button>
+          <div class="dial-window" id="dial-2">00</div>
+          <button class="dial-btn" data-dial="2" data-dir="-1" aria-label="Bajar rueda 3">▼</button>
+        </div>
+      </div>
+
+      <p class="lock-caption">El día que todo cambio para mejor</p>
+      <p class="lock-status" id="lockStatus">Ingresa la clave: 01 · 08 · 26</p>
+    </div>
+  </section>
+
+  <!-- ================= ETAPA 2: CORAZÓN DE PARTÍCULAS ================= -->
+  <section class="scene hidden" id="heartScene">
+    <canvas id="particleCanvas"></canvas>
+    <button class="view-letter-btn" id="openLetterBtn">Ver carta</button>
+  </section>
+
+  <!-- ================= ETAPA 3: CARTA ("PARA TI") ================= -->
+  <section class="scene hidden" id="letterScene">
+    <article class="letter-card">
+      <button class="close-letter-btn" id="closeLetterBtn" aria-label="Cerrar carta">&times;</button>
+      <h2 class="letter-title">Para ti</h2>
+
+      <!-- ESPACIO PARA TU IMAGEN: cambia el src por tu foto o GIF -->
+      <div class="letter-image-wrapper">
+        <img id="letterImage" src="tu-imagen.jpg" alt="Imagen para la carta" />
+      </div>
+
+      <!-- ESPACIO PARA ESCRIBIR TU CARTA -->
+      <div class="letter-body" id="letterText">Escribe aquí tu carta...
+
+Cada momento contigo se ha vuelto especial y guardar este recuerdo aquí es mi forma de recordarte cuánto te quiero.
+
+Gracias por cada detalle, por tu compañía y por hacer que todo se sienta más bonito.</div>
+    </article>
+  </section>
+
+  <!-- CANCIÓN: se reproduce al pulsar "Ver carta" -->
+  <audio id="cartaAudio" src="../../assets/audio/Morat - Aprender A Quererte (Letra).mp3" preload="auto"></audio>
+
+  <script>
+    /* =====================================================================
+       CONFIGURACIÓN PRINCIPAL
+       ===================================================================== */
+    const CLAVE_CORRECTA = ["01", "08", "26"];
+    const RUTA_IMAGEN = "tu-imagen.jpg";   // Cambia por la ruta o URL de tu imagen
+    const RUTA_CANCION = "../../assets/audio/Morat - Aprender A Quererte (Letra).mp3"; // Cambia por la ruta o URL de tu canción
+
+    const TEXTO_CARTA = `Escribe aquí tu carta...
+
+Desde el 01 · 08 · 26 todo cambió para bien. Quería dejarte este espacio para recordarte lo importante que eres para mí y lo mucho que valoro cada momento compartido.
+
+Aquí puedes escribir todo lo que sientas, párrafo por párrafo, con total libertad.`;
+
+    // Aplicar imagen y texto configurados
+    const letterImageEl = document.getElementById("letterImage");
+    const letterTextEl = document.getElementById("letterText");
+    const cartaAudioEl = document.getElementById("cartaAudio");
+
+    letterImageEl.src = RUTA_IMAGEN;
+    letterTextEl.textContent = TEXTO_CARTA;
+    cartaAudioEl.src = RUTA_CANCION;
+
+    /* =====================================================================
+       LÓGICA DEL CANDADO (00 a 99 en cada rueda)
+       ===================================================================== */
+    let currentDialValues = [0, 0, 0];
+    let unlocked = false;
+
+    const lockScene = document.getElementById("lockScene");
+    const heartScene = document.getElementById("heartScene");
+    const letterScene = document.getElementById("letterScene");
+    const padlockCard = document.getElementById("padlockCard");
+    const lockStatus = document.getElementById("lockStatus");
+
+    function formatTwoDigits(num) {
+      return String((num + 100) % 100).padStart(2, "0");
+    }
+
+    function renderDials() {
+      currentDialValues.forEach((val, idx) => {
+        document.getElementById(`dial-${idx}`).textContent = formatTwoDigits(val);
+      });
+    }
+
+    function checkCombination() {
+      if (unlocked) return;
+
+      const entered = currentDialValues.map(formatTwoDigits);
+      const isMatch = entered.every((val, idx) => val === CLAVE_CORRECTA[idx]);
+
+      if (isMatch) {
+        unlocked = true;
+        lockStatus.textContent = "¡Clave correcta! Abriendo...";
+        setTimeout(() => {
+          lockScene.classList.add("hidden");
+          heartScene.classList.remove("hidden");
+          startHeartParticles();
+        }, 550);
+      } else {
+        lockStatus.textContent = `Combinación actual: ${entered.join(" · ")}`;
+      }
+    }
+
+    document.querySelectorAll(".dial-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (unlocked) return;
+        const dialIndex = Number(btn.dataset.dial);
+        const direction = Number(btn.dataset.dir);
+        currentDialValues[dialIndex] = (currentDialValues[dialIndex] + direction + 100) % 100;
+        renderDials();
+        checkCombination();
+      });
+    });
+
+    // Permitir cambiar números con la rueda del ratón sobre cada ventana
+    currentDialValues.forEach((_, idx) => {
+      const winEl = document.getElementById(`dial-${idx}`);
+      winEl.addEventListener("wheel", (e) => {
+        if (unlocked) return;
+        e.preventDefault();
+        const dir = e.deltaY < 0 ? 1 : -1;
+        currentDialValues[idx] = (currentDialValues[idx] + dir + 100) % 100;
+        renderDials();
+        checkCombination();
+      }, { passive: false });
+    });
+
+    renderDials();
+
+    /* =====================================================================
+       ANIMACIÓN DE PARTÍCULAS: CORAZÓN + "I LOVE YOU"
+       ===================================================================== */
+    const canvas = document.getElementById("particleCanvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let heartAnimId = null;
+
+    function buildHeartTargets(width, height) {
+      const cx = width / 2;
+      const cy = height / 2 - 25;
+      const scale = Math.min(width, height) * 0.0155;
+      const targets = [];
+
+      // Puntos a lo largo del contorno del corazón
+      const totalOutline = 360;
+      for (let i = 0; i < totalOutline; i++) {
+        const t = (i / totalOutline) * Math.PI * 2;
+        const x = 16 * Math.pow(Math.sin(t), 3);
+        const y = -(
+          13 * Math.cos(t) -
+          5 * Math.cos(2 * t) -
+          2 * Math.cos(3 * t) -
+          Math.cos(4 * t)
+        );
+        targets.push({
+          x: cx + x * scale,
+          y: cy + y * scale,
+          color: i % 2 === 0 ? "#ff7eb6" : "#ffd166"
+        });
+      }
+
+      // Muestreo de partículas sobre el texto "I LOVE YOU" al centro
+      const offCanvas = document.createElement("canvas");
+      offCanvas.width = width;
+      offCanvas.height = height;
+      const offCtx = offCanvas.getContext("2d");
+      offCtx.fillStyle = "#ffffff";
+      offCtx.font = `700 ${Math.max(24, Math.min(44, width * 0.055))}px "Plus Jakarta Sans", sans-serif`;
+      offCtx.textAlign = "center";
+      offCtx.textBaseline = "middle";
+      offCtx.fillText("TE AMO", cx, cy + 4);
+
+      const imgData = offCtx.getImageData(0, 0, width, height).data;
+      const step = 6;
+      for (let y = 0; y < height; y += step) {
+        for (let x = 0; x < width; x += step) {
+          const alpha = imgData[(y * width + x) * 4 + 3];
+          if (alpha > 128) {
+            targets.push({
+              x,
+              y,
+              color: "#ffe5ec"
+            });
+          }
+        }
+      }
+
+      return targets;
+    }
+
+    function startHeartParticles() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const targets = buildHeartTargets(canvas.width, canvas.height);
+      particles = targets.map((t) => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        tx: t.x,
+        ty: t.y,
+        r: Math.random() * 1.8 + 1.1,
+        color: t.color,
+        ease: 0.035 + Math.random() * 0.03
+      }));
+
+      cancelAnimationFrame(heartAnimId);
+
+      function renderParticles() {
+        ctx.fillStyle = "rgba(6, 6, 10, 0.22)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.x += (p.tx - p.x) * p.ease;
+          p.y += (p.ty - p.y) * p.ease;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+        }
+
+        heartAnimId = requestAnimationFrame(renderParticles);
+      }
+
+      renderParticles();
+    }
+
+    window.addEventListener("resize", () => {
+      if (!heartScene.classList.contains("hidden")) {
+        startHeartParticles();
+      }
+    });
+
+    /* =====================================================================
+       BOTÓN "VER CARTA" -> ABRE LA CARTA Y REPRODUCE LA CANCIÓN
+       ===================================================================== */
+    document.getElementById("openLetterBtn").addEventListener("click", () => {
+      cartaAudioEl.currentTime = 0;
+      cartaAudioEl.play().catch((err) => {
+        console.log("Verifica la ruta de tu canción:", err);
+      });
+
+      heartScene.classList.add("hidden");
+      letterScene.classList.remove("hidden");
+    });
+
+    document.getElementById("closeLetterBtn").addEventListener("click", () => {
+      letterScene.classList.add("hidden");
+      heartScene.classList.remove("hidden");
+    });
+  </script>
+</body>
+</html>

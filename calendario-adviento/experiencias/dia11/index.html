@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atrapa 20 Corazones ♥</title>
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Playfair+Display:ital,wght@0,600;1,600&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      background-color: #f9ecee;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Courier Prime', monospace;
+      overflow: hidden;
+    }
+
+    /* Marco principal estilo tarjeta móvil */
+    .game-wrapper {
+      position: relative;
+      width: min(92vw, 370px);
+      height: min(84vh, 570px);
+      background: linear-gradient(180deg, #ffd1dc 0%, #ffb7c5 100%);
+      border: 3px solid #9e1b32;
+      border-radius: 14px;
+      box-shadow: 0 15px 35px rgba(158, 27, 50, 0.2);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Nubes decorativas de fondo */
+    .cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.75);
+      border-radius: 50px;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .cloud::before, .cloud::after {
+      content: '';
+      position: absolute;
+      background: inherit;
+      border-radius: 50%;
+    }
+    .cloud-1 { width: 70px; height: 24px; top: 18%; left: 10%; }
+    .cloud-1::before { width: 32px; height: 32px; top: -15px; left: 10px; }
+    .cloud-1::after { width: 24px; height: 24px; top: -10px; right: 12px; }
+
+    .cloud-2 { width: 85px; height: 26px; top: 34%; right: 8%; }
+    .cloud-2::before { width: 36px; height: 36px; top: -18px; left: 14px; }
+    .cloud-2::after { width: 28px; height: 28px; top: -12px; right: 14px; }
+
+    .cloud-3 { width: 65px; height: 22px; top: 58%; left: 15%; }
+    .cloud-3::before { width: 28px; height: 28px; top: -14px; left: 10px; }
+
+    .cloud-4 { width: 75px; height: 24px; top: 75%; right: 14%; }
+    .cloud-4::before { width: 32px; height: 32px; top: -15px; left: 12px; }
+
+    /* ================= PANTALLA DE INICIO ================= */
+    .screen {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      transition: opacity 0.4s ease;
+    }
+
+    .screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #startScreen {
+      background: radial-gradient(circle at center, #fff7f8 0%, #fce1e6 100%);
+    }
+
+    .inner-border {
+      width: 100%;
+      height: 100%;
+      border: 1.5px solid #c94a5e;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 20px;
+    }
+
+    .top-love {
+      position: absolute;
+      top: 14px;
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      color: #b52b42;
+      font-size: 0.95rem;
+      letter-spacing: 1px;
+    }
+
+    .start-title {
+      font-size: 1.65rem;
+      color: #9e1b32;
+      line-height: 1.35;
+      margin-bottom: 24px;
+      font-weight: 700;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #d93851 0%, #a81c33 100%);
+      color: #fff;
+      border: 2px solid #7d1123;
+      padding: 10px 32px;
+      font-family: 'Courier Prime', monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(168, 28, 51, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      transform: scale(1.05);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .deco-hearts {
+      position: absolute;
+      bottom: 12px;
+      right: 14px;
+      font-size: 2rem;
+      line-height: 1;
+      opacity: 0.85;
+    }
+
+    /* ================= BARRA SUPERIOR DEL JUEGO ================= */
+    .hud {
+      position: relative;
+      z-index: 5;
+      background: #ffeef1;
+      border-bottom: 2.5px solid #9e1b32;
+      padding: 8px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: #9e1b32;
+      font-size: 1.1rem;
+    }
+
+    .lives {
+      display: flex;
+      gap: 4px;
+      font-size: 1.15rem;
+    }
+
+    .life.lost {
+      opacity: 0.25;
+      filter: grayscale(1);
+    }
+
+    /* Área donde flotan los corazones */
+    #playArea {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      z-index: 4;
+      overflow: hidden;
+    }
+
+    /* Corazón con alitas */
+    .flying-heart {
+      position: absolute;
+      width: 64px;
+      height: 46px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translate(-50%, 0);
+      transition: transform 0.1s;
+    }
+
+    .flying-heart:active {
+      transform: translate(-50%, 0) scale(0.85);
+    }
+
+    .flying-heart svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 3px 4px rgba(158, 27, 50, 0.25));
+    }
+
+    /* ================= PANTALLA DE DERROTA ================= */
+    #loseScreen {
+      background: rgba(255, 238, 241, 0.94);
+      backdrop-filter: blur(4px);
+    }
+
+    .lose-title {
+      font-size: 1.5rem;
+      color: #9e1b32;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .lose-text {
+      font-size: 0.95rem;
+      color: #6e1423;
+      margin-bottom: 24px;
+      line-height: 1.4;
+    }
+
+    /* ================= PANTALLA DE VICTORIA (CARTA) ================= */
+    #winScreen {
+      background: #fff5f7;
+      padding: 12px;
+    }
+
+    .win-header {
+      width: 100%;
+      background: #ffe3e8;
+      border: 2px solid #9e1b32;
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: #9e1b32;
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+
+    /* Espacio reservado para tu carta (Imagen o Texto) */
+    .letter-box {
+      flex: 1;
+      width: 100%;
+      background: #ffffff;
+      border: 2px solid #c94a5e;
+      border-radius: 8px;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: inset 0 0 20px rgba(255, 183, 197, 0.35);
+    }
+
+    /* Si subes una imagen de tu carta */
+    .letter-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 6px;
+    }
+
+    /* Si prefieres escribir la carta directamente en texto */
+    .letter-text-content {
+      font-family: 'Quicksand', sans-serif;
+      color: #9e1b32;
+      font-size: 1.05rem;
+      line-height: 1.55;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* Botón externo inferior "Jugar de Nuevo" */
+    .btn-restart-outside {
+      margin-top: 14px;
+      background: #c92a42;
+      color: #fff;
+      border: none;
+      padding: 9px 24px;
+      border-radius: 8px;
+      font-family: 'Courier Prime', monospace;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(158, 27, 50, 0.3);
+      display: none;
+    }
+
+    .btn-restart-outside.visible {
+      display: inline-block;
+    }
+
+    /* Confeti al ganar */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="game-wrapper">
+    <!-- Nubes -->
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+    <div class="cloud cloud-3"></div>
+    <div class="cloud cloud-4"></div>
+
+    <!-- Barra Superior -->
+    <div class="hud">
+      <span id="scoreDisplay">00</span>
+      <div class="lives" id="livesDisplay">
+        <span class="life">❤️</span>
+        <span class="life">❤️</span>
+        <span class="life">❤️</span>
+      </div>
+    </div>
+
+    <!-- Área de Juego -->
+    <div id="playArea"></div>
+
+    <!-- 1. PANTALLA DE INICIO -->
+    <div class="screen" id="startScreen">
+      <div class="inner-border">
+        <span class="top-love">— I Love You —</span>
+        <h1 class="start-title">Atrapa 20<br>Corazones ❤️</h1>
+        <button class="btn-primary" id="startBtn">Iniciar</button>
+        <div class="deco-hearts">💕</div>
+      </div>
+    </div>
+
+    <!-- 2. PANTALLA SI NO COMPLETA LOS 20 CORAZONES -->
+    <div class="screen hidden" id="loseScreen">
+      <div class="inner-border">
+        <h2 class="lose-title">¡Se escaparon los corazones! 💔</h2>
+        <p class="lose-text">Atrapaste <strong id="finalScoreLose">0</strong> de 20.<br>¡Inténtalo de nuevo para desbloquear tu sorpresa!</p>
+        <button class="btn-primary" id="retryBtn">Volver a Iniciar</button>
+      </div>
+    </div>
+
+    <!-- 3. PANTALLA DE VICTORIA (ESPACIO PARA TU CARTA) -->
+    <div class="screen hidden" id="winScreen">
+      <div class="win-header">Felicidades mi amor ❤️</div>
+      
+      <div class="letter-box" id="letterContainer">
+        <!-- ============================================================
+             OPCIÓN A: SI TIENES UNA IMAGEN DE TU CARTA
+             Quita el comentario de la línea de abajo y pon el nombre de tu foto:
+             ============================================================ -->
+        <!-- <img src="mi_carta.jpg" alt="Carta para ti"> -->
+
+        <!-- ============================================================
+             OPCIÓN B: CARTA ESCRITA DIRECTAMENTE EN TEXTO
+             (Borra este div si vas a usar la imagen de arriba)
+             ============================================================ -->
+        <div class="letter-text-content">
+          <div style="font-size: 2rem; margin-bottom: 10px;">💖</div>
+          <p>CUANTO MÁS TIEMPO ESTOY CONTIGO, MÁS TE AMO.</p>
+          <p style="margin-top: 12px; font-size: 0.9rem; font-weight: 500; color: #7a1c2d;">
+            Gracias por llenar mis días de alegría. Eres mi persona favorita en todo el universo.
+          </p>
+          <div style="font-size: 1.8rem; margin-top: 12px;">💐</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Botón inferior fuera del marco al ganar -->
+  <button class="btn-restart-outside" id="playAgainBtn">Jugar de Nuevo</button>
+
+  <!-- Archivo de música (Se activa al presionar Iniciar) -->
+  <audio id="bgMusic" src="../../assets/audio/Phillip Phillips - Gone, Gone, Gone [Custom Instrumental].mp3" loop></audio>
+  <script>
+    /* =====================================================================
+       CONFIGURACIÓN DEL JUEGO
+       ===================================================================== */
+    const META_CORAZONES = 20;
+    const VIDAS_INICIALES = 3;
+
+    let score = 0;
+    let lives = VIDAS_INICIALES;
+    let gameActive = false;
+    let spawnInterval = null;
+    let animationFrameId = null;
+    let hearts = [];
+
+    // Elementos del DOM
+    const startScreen = document.getElementById('startScreen');
+    const loseScreen = document.getElementById('loseScreen');
+    const winScreen = document.getElementById('winScreen');
+    const playArea = document.getElementById('playArea');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const livesDisplay = document.getElementById('livesDisplay');
+    const finalScoreLose = document.getElementById('finalScoreLose');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+    const bgMusic = document.getElementById('bgMusic');
+
+    // SVG del corazón con alitas
+    const heartSVG = `
+      <svg viewBox="0 0 100 70">
+        <!-- Ala izquierda -->
+        <path d="M35 35 C15 15, 2 22, 8 36 C2 42, 12 50, 35 44 Z" fill="#ffffff" stroke="#9e1b32" stroke-width="2.5"/>
+        <!-- Ala derecha -->
+        <path d="M65 35 C85 15, 98 22, 92 36 C98 42, 88 50, 65 44 Z" fill="#ffffff" stroke="#9e1b32" stroke-width="2.5"/>
+        <!-- Corazón central -->
+        <path d="M50 58 C32 45, 24 34, 24 25 A13 13 0 0 1 50 22 A13 13 0 0 1 76 25 C76 34, 68 45, 50 58 Z" fill="#e63950" stroke="#9e1b32" stroke-width="2.5"/>
+        <!-- Brillo -->
+        <path d="M32 23 A6 6 0 0 1 38 19" fill="none" stroke="#ffccd5" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+    `;
+
+    // Iniciar o reiniciar partida
+    function startGame() {
+      // 1. Iniciar música al dar clic en Iniciar
+      bgMusic.play().catch(e => console.log("Coloca tu archivo cancion.mp3 en la carpeta:", e));
+
+      // 2. Reiniciar variables
+      score = 0;
+      lives = VIDAS_INICIALES;
+      hearts = [];
+      gameActive = true;
+      playArea.innerHTML = '';
+
+      updateHUD();
+      stopConfetti();
+
+      // Ocultar pantallas
+      startScreen.classList.add('hidden');
+      loseScreen.classList.add('hidden');
+      winScreen.classList.add('hidden');
+      playAgainBtn.classList.remove('visible');
+
+      // Generar corazones periódicamente
+      clearInterval(spawnInterval);
+      spawnHeart();
+      spawnInterval = setInterval(() => {
+        if (gameActive) spawnHeart();
+      }, 750);
+
+      // Bucle de movimiento
+      cancelAnimationFrame(animationFrameId);
+      updateLoop();
+    }
+
+    // Crear un corazón flotante desde abajo
+    function spawnHeart() {
+      const areaWidth = playArea.clientWidth;
+      const areaHeight = playArea.clientHeight;
+
+      const el = document.createElement('div');
+      el.className = 'flying-heart';
+      el.innerHTML = heartSVG;
+
+      const margin = 40;
+      const x = Math.random() * (areaWidth - margin * 2) + margin;
+      const y = areaHeight + 20;
+      const speed = 1.6 + Math.random() * 1.4 + (score * 0.04); // Aumenta ligeramente la velocidad
+
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+
+      const heartObj = { el, x, y, speed, caught: false };
+
+      // Evento al tocar/hacer clic en el corazón
+      const catchHandler = (e) => {
+        e.preventDefault();
+        if (!gameActive || heartObj.caught) return;
+        heartObj.caught = true;
+        el.remove();
+
+        score++;
+        updateHUD();
+
+        if (score >= META_CORAZONES) {
+          winGame();
+        }
+      };
+
+      el.addEventListener('pointerdown', catchHandler);
+      playArea.appendChild(el);
+      hearts.push(heartObj);
+    }
+
+    // Movimiento hacia arriba
+    function updateLoop() {
+      if (!gameActive) return;
+
+      for (let i = hearts.length - 1; i >= 0; i--) {
+        const h = hearts[i];
+        if (h.caught) {
+          hearts.splice(i, 1);
+          continue;
+        }
+
+        h.y -= h.speed;
+        h.el.style.top = `${h.y}px`;
+
+        // Si el corazón llega arriba sin ser atrapado, pierde 1 vida
+        if (h.y < -45) {
+          h.el.remove();
+          hearts.splice(i, 1);
+          loseLife();
+        }
+      }
+
+      animationFrameId = requestAnimationFrame(updateLoop);
+    }
+
+    function loseLife() {
+      if (!gameActive) return;
+      lives--;
+      updateHUD();
+
+      if (lives <= 0) {
+        loseGame();
+      }
+    }
+
+    function updateHUD() {
+      scoreDisplay.textContent = score.toString().padStart(2, '0');
+      const lifeIcons = livesDisplay.querySelectorAll('.life');
+      lifeIcons.forEach((icon, index) => {
+        if (index < lives) {
+          icon.classList.remove('lost');
+        } else {
+          icon.classList.add('lost');
+        }
+      });
+    }
+
+    // Si pierde todas las vidas antes de llegar a 20
+    function loseGame() {
+      gameActive = false;
+      clearInterval(spawnInterval);
+      cancelAnimationFrame(animationFrameId);
+      finalScoreLose.textContent = score;
+      loseScreen.classList.remove('hidden');
+    }
+
+    // Si atrapa los 20 corazones
+    function winGame() {
+      gameActive = false;
+      clearInterval(spawnInterval);
+      cancelAnimationFrame(animationFrameId);
+      playArea.innerHTML = '';
+      winScreen.classList.remove('hidden');
+      playAgainBtn.classList.add('visible');
+      launchConfetti();
+    }
+
+    // Botones
+    document.getElementById('startBtn').addEventListener('click', startGame);
+    document.getElementById('retryBtn').addEventListener('click', startGame);
+    playAgainBtn.addEventListener('click', startGame);
+
+    /* ================= CONFETI AL GANAR ================= */
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const ctx = confettiCanvas.getContext('2d');
+    let confettiPieces = [];
+    let confettiAnim = null;
+
+    function launchConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+      const colors = ['#ff4d6d', '#ffb703', '#3a86ff', '#8338ec', '#06d6a0'];
+
+      confettiPieces = Array.from({ length: 120 }, () => ({
+        x: Math.random() * confettiCanvas.width,
+        y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+        size: Math.random() * 7 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        speedY: Math.random() * 3 + 2,
+        speedX: Math.random() * 2 - 1,
+        angle: Math.random() * 360
+      }));
+
+      function drawConfetti() {
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confettiPieces.forEach(p => {
+          p.y += p.speedY;
+          p.x += p.speedX;
+          p.angle += 4;
+          if (p.y > confettiCanvas.height) p.y = -10;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.angle * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        });
+        confettiAnim = requestAnimationFrame(drawConfetti);
+      }
+      drawConfetti();
+    }
+
+    function stopConfetti() {
+      cancelAnimationFrame(confettiAnim);
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+  </script>
+</body>
+</html>
