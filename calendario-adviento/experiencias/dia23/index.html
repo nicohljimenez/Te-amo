@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lo que me gusta de ti — Sopa de Letras</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Playfair Display & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+
+  <!-- Canvas Confetti para celebración -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+          },
+          colors: {
+            cream: '#FDF8F5',
+            blush: '#F7E6E8',
+            roseDust: '#E8B4BC',
+            burgundy: '#7A2036',
+            burgundyDark: '#5A1425',
+            goldAccent: '#C59B5F',
+            ink: '#3B2328',
+          },
+          boxShadow: {
+            soft: '0 14px 36px -10px rgba(122, 32, 54, 0.14)',
+            card: '0 8px 24px -6px rgba(122, 32, 54, 0.09)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background: radial-gradient(circle at top left, #F7E6E8 0%, #FDF8F5 50%, #F9EFEA 100%);
+      color: #3B2328;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Evita desplazamiento accidental al arrastrar sobre la cuadrícula en móvil */
+    #grid-container {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .grid-cell {
+      transition: transform 0.14s ease, background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .grid-cell:hover {
+      transform: scale(1.05);
+    }
+
+    /* Resaltado dinámico durante el arrastre */
+    .cell-selecting {
+      background-color: #C59B5F !important;
+      color: #FFFFFF !important;
+      transform: scale(1.08);
+      box-shadow: 0 4px 12px rgba(197, 155, 95, 0.45);
+      z-index: 10;
+    }
+
+    /* Resaltado persistente de palabras descubiertas */
+    .cell-found {
+      background-color: #E8B4BC;
+      color: #7A2036;
+      border-color: rgba(122, 32, 54, 0.35) !important;
+      box-shadow: inset 0 0 0 1px rgba(122, 32, 54, 0.12);
+    }
+
+    /* Pulso de pista en la letra inicial */
+    @keyframes pulseHint {
+      0%, 100% {
+        transform: scale(1);
+        background-color: #F7E6E8;
+      }
+      50% {
+        transform: scale(1.16);
+        background-color: #C59B5F;
+        color: #FFFFFF;
+      }
+    }
+
+    .cell-hint {
+      animation: pulseHint 0.85s ease-in-out 3;
+    }
+
+    /* Latido suave del corazón de bienvenida */
+    @keyframes pulseBeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .heart-beat {
+      animation: pulseBeat 2.1s ease-in-out infinite;
+    }
+
+    /* Entrada suave de la tarjeta inicial */
+    @keyframes fadeUpIn {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .welcome-card-enter {
+      animation: fadeUpIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Decoración flotante */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(4deg); }
+    }
+
+    .float-decor {
+      animation: floatSlow 5.5s ease-in-out infinite;
+    }
+
+    /* Barras animadas de ecualizador cuando suena la música */
+    @keyframes eqBar {
+      0%, 100% { height: 4px; }
+      50% { height: 14px; }
+    }
+
+    .music-playing .eq-1 { animation: eqBar 0.85s ease-in-out infinite; }
+    .music-playing .eq-2 { animation: eqBar 0.65s ease-in-out infinite 0.18s; }
+    .music-playing .eq-3 { animation: eqBar 0.95s ease-in-out infinite 0.32s; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-roseDust selection:text-burgundy">
+
+  <!-- =========================================================================
+       AQUÍ PUEDES CAMBIAR TU CANCIÓN MP3
+       Cambia "cancion.mp3" por el nombre exacto de tu archivo de audio MP3
+       (asegúrate de guardarlo en la misma carpeta que este archivo HTML).
+       ========================================================================= -->
+  <audio id="bgMusic" loop preload="auto">
+    <source src="../../assets/audio/Ed Sheeran - Perfect.mp3" type="audio/mpeg" />
+  </audio>
+
+  <!-- Pantalla de Bienvenida Inicial -->
+  <div
+    id="welcome-screen"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-blush via-cream to-roseDust/65 transition-all duration-700"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="welcome-title"
+  >
+    <!-- Corazones decorativos de fondo -->
+    <div class="pointer-events-none absolute inset-0 overflow-hidden opacity-45">
+      <svg class="absolute top-10 left-8 w-32 h-32 text-roseDust float-decor" viewBox="0 0 100 100" fill="currentColor">
+        <path d="M50 85C50 85 12 60 12 34C12 21 22 12 34 12C41 12 47 16 50 22C53 16 59 12 66 12C78 12 88 21 88 34C88 60 50 85 50 85Z"/>
+      </svg>
+      <svg class="absolute bottom-12 right-10 w-44 h-44 text-roseDust/80 float-decor" style="animation-delay: 1.5s;" viewBox="0 0 100 100" fill="currentColor">
+        <path d="M50 85C50 85 12 60 12 34C12 21 22 12 34 12C41 12 47 16 50 22C53 16 59 12 66 12C78 12 88 21 88 34C88 60 50 85 50 85Z"/>
+      </svg>
+    </div>
+
+    <div class="welcome-card-enter relative z-10 w-full max-w-lg bg-white/95 backdrop-blur-md border-2 border-roseDust rounded-[2rem] p-7 sm:p-11 text-center shadow-soft">
+      <!-- Corazón animado -->
+      <div class="mx-auto w-20 h-20 rounded-full bg-gradient-to-b from-blush to-roseDust/50 border border-roseDust flex items-center justify-center mb-6 shadow-card">
+        <svg class="w-10 h-10 text-burgundy heart-beat" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      </div>
+
+      <span class="inline-block px-3.5 py-1 rounded-full bg-blush border border-roseDust text-goldAccent text-xs font-bold uppercase tracking-widest mb-4">
+        Una pequeña sorpresa para ti
+      </span>
+
+      <h2 id="welcome-title" class="font-serif text-2xl sm:text-3xl md:text-4xl font-bold text-burgundy leading-snug mb-4">
+        Te quiero invitar a que sepas todas las cosas que me gustan de ti
+      </h2>
+
+      <p class="text-sm sm:text-base text-ink/80 leading-relaxed mb-8 max-w-md mx-auto">
+        Descubre las 10 palabras escondidas en esta sopa de letras hecha con cariño, acompañada de nuestra música.
+      </p>
+
+      <button
+        id="btn-start-game"
+        type="button"
+        class="group relative inline-flex items-center justify-center gap-3 w-full sm:w-auto min-w-[220px] px-8 py-4 rounded-2xl bg-burgundy hover:bg-burgundyDark active:scale-[0.98] text-white font-semibold text-base sm:text-lg shadow-lg shadow-burgundy/25 transition-all duration-300 overflow-hidden cursor-pointer"
+      >
+        <span class="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700"></span>
+        <span>Empezar</span>
+        <svg class="w-5 h-5 text-blush group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+        </svg>
+      </button>
+
+      <p class="mt-4 text-xs text-ink/55 flex items-center justify-center gap-1.5">
+        <svg class="w-3.5 h-3.5 text-goldAccent" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+        </svg>
+        <span></span>
+      </p>
+    </div>
+  </div>
+
+  <!-- Decoración sutil de fondo -->
+  <div class="pointer-events-none fixed inset-0 overflow-hidden z-0 opacity-40">
+    <svg class="absolute -top-6 -left-6 w-40 h-40 text-roseDust float-decor" viewBox="0 0 100 100" fill="currentColor">
+      <path d="M50 85C50 85 12 60 12 34C12 21 22 12 34 12C41 12 47 16 50 22C53 16 59 12 66 12C78 12 88 21 88 34C88 60 50 85 50 85Z"/>
+    </svg>
+    <svg class="absolute bottom-8 -right-8 w-48 h-48 text-blush float-decor" style="animation-delay: 2s;" viewBox="0 0 100 100" fill="currentColor">
+      <path d="M50 85C50 85 12 60 12 34C12 21 22 12 34 12C41 12 47 16 50 22C53 16 59 12 66 12C78 12 88 21 88 34C88 60 50 85 50 85Z"/>
+    </svg>
+  </div>
+
+  <!-- Contenido Principal -->
+  <main class="relative z-10 w-full max-w-5xl mx-auto px-4 py-6 sm:py-9 flex-1 flex flex-col items-center">
+    
+    <!-- Encabezado -->
+    <header class="text-center max-w-2xl mb-6">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blush border border-roseDust text-burgundy text-xs font-semibold tracking-wider uppercase mb-2.5 shadow-xs">
+        <span>Para ti</span>
+        <span aria-hidden="true">♥</span>
+        <span>10 razones</span>
+      </div>
+      <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-burgundy tracking-tight leading-tight">
+        Lo que me gusta de ti
+      </h1>
+      <p class="mt-2 text-sm sm:text-base text-ink/80 leading-relaxed">
+        Arrastra el dedo o el ratón sobre las letras en línea recta para descubrir cada palabra escondida.
+      </p>
+    </header>
+
+    <!-- Barra Superior: Progreso, Control de Música y Ayudas Rápidas -->
+    <div class="w-full max-w-5xl mb-5 bg-white/85 backdrop-blur-md border border-roseDust/85 rounded-2xl px-4 py-3 shadow-card flex flex-col md:flex-row items-center justify-between gap-3">
+      
+      <!-- Contador 0 / 10 y mensaje dinámico -->
+      <div class="flex items-center gap-3 w-full md:w-auto">
+        <div class="px-3 h-10 shrink-0 rounded-xl bg-blush flex items-center justify-center text-burgundy font-serif font-bold text-base sm:text-lg border border-roseDust">
+          <span id="found-count">0</span>&nbsp;/&nbsp;10
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <p class="text-xs uppercase tracking-wider text-ink/60 font-semibold">Progreso</p>
+            <div class="w-24 sm:w-32 h-2 bg-blush rounded-full overflow-hidden border border-roseDust/60">
+              <div id="progress-bar" class="h-full bg-gradient-to-r from-goldAccent to-burgundy rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+          <p id="status-message" class="text-sm font-medium text-ink truncate sm:whitespace-normal mt-0.5">
+            ¡Comienza buscando tu primera palabra!
+          </p>
+        </div>
+      </div>
+
+      <!-- Controles de Música y Acciones -->
+      <div class="flex flex-wrap items-center justify-center md:justify-end gap-2 w-full md:w-auto">
+        <!-- Botón de Música -->
+        <button
+          id="btn-toggle-music"
+          type="button"
+          aria-pressed="false"
+          class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-blush hover:bg-roseDust/50 active:scale-[0.98] text-burgundy border border-roseDust text-xs font-semibold transition cursor-pointer"
+          title="Activar o silenciar música y sonidos"
+        >
+          <span id="music-eq" class="flex items-end gap-0.5 h-3.5 w-3 justify-center" aria-hidden="true">
+            <span class="eq-1 w-0.5 h-1.5 bg-burgundy rounded-full"></span>
+            <span class="eq-2 w-0.5 h-2.5 bg-goldAccent rounded-full"></span>
+            <span class="eq-3 w-0.5 h-1.5 bg-burgundy rounded-full"></span>
+          </span>
+          <span id="music-label">Música: Silenciada</span>
+        </button>
+
+        <!-- Botón Pista -->
+        <button
+          id="btn-hint"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cream hover:bg-blush active:scale-[0.98] text-burgundy border border-roseDust text-xs font-semibold transition cursor-pointer"
+          title="Ilumina la primera letra de una palabra pendiente"
+        >
+          <svg class="w-3.5 h-3.5 text-goldAccent" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+          <span>Pista</span>
+        </button>
+
+        <!-- Botón Revelar Palabra -->
+        <button
+          id="btn-reveal"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cream hover:bg-blush active:scale-[0.98] text-ink/80 hover:text-burgundy border border-roseDust text-xs font-semibold transition cursor-pointer"
+          title="Revela una palabra completa"
+        >
+          <span>Revelar</span>
+        </button>
+
+        <!-- Botón Nuevo Tablero -->
+        <button
+          id="btn-new-board"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-burgundy hover:bg-burgundyDark active:scale-[0.98] text-white text-xs font-semibold transition shadow-xs cursor-pointer"
+          title="Generar una nueva distribución de letras"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span>Nuevo tablero</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Área Principal: Tablero 15x15 + Lista de 10 Palabras -->
+    <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- Cuadrícula 15x15 (7 columnas en desktop) -->
+      <section class="lg:col-span-7 w-full bg-white/90 backdrop-blur-sm p-2.5 sm:p-5 rounded-3xl shadow-soft border border-roseDust flex flex-col items-center">
+        <div 
+          id="grid-container" 
+          class="w-full max-w-[530px] aspect-square grid gap-0.5 sm:gap-1 p-1.5 sm:p-2 bg-cream rounded-2xl border border-roseDust/80"
+          style="grid-template-columns: repeat(15, minmax(0, 1fr));"
+          role="grid"
+          aria-label="Cuadrícula de sopa de letras 15 por 15"
+        >
+          <!-- Celdas generadas dinámicamente -->
+        </div>
+
+        <p class="mt-3 text-xs text-ink/60 text-center">
+          Las palabras pueden estar en horizontal, vertical o diagonal (en cualquier sentido).
+        </p>
+      </section>
+
+      <!-- Lista de las 10 Palabras y sus Descripciones (5 columnas en desktop) -->
+      <aside class="lg:col-span-5 w-full bg-white/90 backdrop-blur-sm p-4 sm:p-5 rounded-3xl shadow-soft border border-roseDust">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-serif text-xl font-bold text-burgundy">Palabras por descubrir</h2>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blush text-burgundy border border-roseDust/70">
+            10 detalles
+          </span>
+        </div>
+
+        <ul id="word-list" class="space-y-2 max-h-[470px] overflow-y-auto pr-1">
+          <!-- Lista generada dinámicamente -->
+        </ul>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- Modal de Victoria al completar las 10 palabras -->
+  <div 
+    id="celebration-modal" 
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/45 backdrop-blur-sm transition-opacity"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <div class="relative w-full max-w-md bg-cream border-2 border-roseDust rounded-3xl p-6 sm:p-8 text-center shadow-2xl transform transition-all">
+      <div class="mx-auto w-16 h-16 rounded-full bg-blush border border-roseDust flex items-center justify-center mb-4 shadow-inner">
+        <svg class="w-8 h-8 text-burgundy heart-beat" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      </div>
+
+      <p class="text-xs uppercase tracking-widest text-goldAccent font-bold mb-1">¡Felicidades, mi amor!</p>
+      <h2 id="modal-title" class="font-serif text-2xl sm:text-3xl font-bold text-burgundy mb-3">
+        Encontraste todo lo que me gusta de ti
+      </h2>
+      <p class="text-sm sm:text-base text-ink/85 leading-relaxed mb-6">
+        Eres <strong class="text-burgundy">risa, calma, apoyo, historia, detallista, inteligente, amable, guapo, lindo y único</strong>. Gracias por hacer cada día más bonito a tu lado.
+      </p>
+
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <button 
+          id="btn-play-again" 
+          type="button"
+          class="px-5 py-3 rounded-2xl bg-burgundy hover:bg-burgundyDark text-white font-semibold text-sm transition shadow-md cursor-pointer"
+        >
+          Jugar de nuevo ♥
+        </button>
+        <button 
+          id="btn-close-modal" 
+          type="button"
+          class="px-5 py-3 rounded-2xl bg-blush hover:bg-roseDust/60 text-burgundy font-semibold text-sm border border-roseDust transition cursor-pointer"
+        >
+          Ver tablero completo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pie de página -->
+  <footer class="relative z-10 text-center py-4 text-xs text-ink/55">
+    Hecho con mucho cariño • Para ti ♥
+  </footer>
+
+  <script>
+    /**
+     * =========================================================================
+     * CONFIGURACIÓN DE LA SOPA DE LETRAS (15x15 CON LAS 10 PALABRAS)
+     * =========================================================================
+     */
+    const GRID_SIZE = 15;
+
+    const WORDS_DATA = [
+      { word: 'RISA',        label: 'RISA',        meaning: 'Tu forma de iluminar cualquier día gris' },
+      { word: 'CALMA',       label: 'CALMA',       meaning: 'La paz que siento cuando estoy contigo' },
+      { word: 'APOYO',       label: 'APOYO',       meaning: 'Estar siempre ahí pase lo que pase' },
+      { word: 'HISTORIA',    label: 'HISTORIA',    meaning: 'Cada recuerdo que seguimos construyendo' },
+      { word: 'DETALLISTA',  label: 'DETALLISTA',  meaning: 'Esos pequeños gestos que lo dicen todo' },
+      { word: 'INTELIGENTE', label: 'INTELIGENTE', meaning: 'Admiro tu mente y cómo ves el mundo' },
+      { word: 'AMABLE',      label: 'AMABLE',      meaning: 'La nobleza con la que tratas a los demás' },
+      { word: 'GUAPO',       label: 'GUAPO',       meaning: 'Me encantas por dentro y por fuera' },
+      { word: 'LINDO',       label: 'LINDO',       meaning: 'Tu ternura y cada detalle de tu ser' },
+      { word: 'UNICO',       label: 'ÚNICO',       meaning: 'No hay nadie en el mundo como tú' }
+    ];
+
+    const DIRECTIONS = [
+      [0, 1],   // Derecha
+      [0, -1],  // Izquierda
+      [1, 0],   // Abajo
+      [-1, 0],  // Arriba
+      [1, 1],   // Diagonal abajo-derecha
+      [1, -1],  // Diagonal abajo-izquierda
+      [-1, 1],  // Diagonal arriba-derecha
+      [-1, -1]  // Diagonal arriba-izquierda
+    ];
+
+    // Estado del juego
+    let grid = [];
+    let placedWords = [];
+    let isDragging = false;
+    let startCell = null;
+    let currentSelection = [];
+
+    // Referencias al DOM
+    const gridContainer = document.getElementById('grid-container');
+    const wordListEl = document.getElementById('word-list');
+    const foundCountEl = document.getElementById('found-count');
+    const progressBarEl = document.getElementById('progress-bar');
+    const statusMessageEl = document.getElementById('status-message');
+    const celebrationModal = document.getElementById('celebration-modal');
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const btnStartGame = document.getElementById('btn-start-game');
+    const btnToggleMusic = document.getElementById('btn-toggle-music');
+    const musicLabel = document.getElementById('music-label');
+    const musicEq = document.getElementById('music-eq');
+
+    /**
+     * =========================================================================
+     * GESTOR DE AUDIO MP3 + EFECTOS DE CAMPANITA SUAVES (WEB AUDIO API)
+     * =========================================================================
+     */
+    const AudioController = (() => {
+      const bgMusic = document.getElementById('bgMusic');
+      bgMusic.volume = 0.55; // Volumen equilibrado para la canción MP3
+
+      let isMuted = true;
+      let mp3Missing = false;
+      let audioCtx = null;
+
+      // Detectar si el archivo MP3 aún no se encuentra en la carpeta
+      bgMusic.addEventListener('error', () => {
+        mp3Missing = true;
+        updateButtonUI();
+      });
+
+      const sourceEl = bgMusic.querySelector('source');
+      if (sourceEl) {
+        sourceEl.addEventListener('error', () => {
+          mp3Missing = true;
+          updateButtonUI();
+        });
+      }
+
+      function ensureChimeContext() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      function updateButtonUI() {
+        btnToggleMusic.setAttribute('aria-pressed', String(!isMuted));
+
+        if (isMuted) {
+          musicLabel.textContent = 'Música: Silenciada';
+          musicEq.classList.remove('music-playing');
+          btnToggleMusic.classList.remove('bg-roseDust/45', 'border-burgundy/40');
+        } else {
+          musicLabel.textContent = mp3Missing
+            ? 'Música: Activada (falta MP3)'
+            : 'Música: Activada';
+          musicEq.classList.add('music-playing');
+          btnToggleMusic.classList.add('bg-roseDust/45', 'border-burgundy/40');
+        }
+      }
+
+      function start() {
+        isMuted = false;
+        ensureChimeContext();
+
+        const playPromise = bgMusic.play();
+        if (playPromise !== undefined) {
+          playPromise
+            .then(() => {
+              mp3Missing = false;
+              updateButtonUI();
+            })
+            .catch(() => {
+              // Si no existe cancion.mp3 aún, marcamos aviso sutil pero mantenemos los efectos activos
+              mp3Missing = true;
+              updateButtonUI();
+            });
+        }
+        updateButtonUI();
+      }
+
+      function mute() {
+        isMuted = true;
+        bgMusic.pause();
+        updateButtonUI();
+      }
+
+      function toggle() {
+        if (isMuted) {
+          start();
+        } else {
+          mute();
+        }
+      }
+
+      // Campanita suave al encontrar una palabra (respeta el estado de silencio)
+      function playWordFoundChime() {
+        if (isMuted) return;
+        ensureChimeContext();
+        if (!audioCtx) return;
+
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // Do5 - Mi5 - Sol5 - Do6
+        notes.forEach((freq, idx) => {
+          const now = audioCtx.currentTime + idx * 0.07;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.11, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(now);
+          osc.stop(now + 0.75);
+        });
+      }
+
+      // Arpegio festivo al descubrir todas las palabras (respeta el estado de silencio)
+      function playVictoryChime() {
+        if (isMuted) return;
+        ensureChimeContext();
+        if (!audioCtx) return;
+
+        const notes = [523.25, 659.25, 783.99, 987.77, 1046.50, 1318.51];
+        notes.forEach((freq, idx) => {
+          const now = audioCtx.currentTime + idx * 0.085;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.13, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.3);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(now);
+          osc.stop(now + 1.35);
+        });
+      }
+
+      return {
+        start,
+        mute,
+        toggle,
+        playWordFoundChime,
+        playVictoryChime
+      };
+    })();
+
+    /**
+     * =========================================================================
+     * LÓGICA DEL TABLERO DE SOPA DE LETRAS
+     * =========================================================================
+     */
+    function initGame() {
+      let success = false;
+      let attempts = 0;
+
+      while (!success && attempts < 120) {
+        attempts++;
+        success = buildBoard();
+      }
+
+      isDragging = false;
+      startCell = null;
+      currentSelection = [];
+
+      renderGrid();
+      renderWordList();
+      updateProgress(true);
+      hideModal();
+    }
+
+    function buildBoard() {
+      grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+      placedWords = [];
+
+      // Colocar primero las palabras más largas facilita el encaje
+      const sorted = [...WORDS_DATA].sort((a, b) => b.word.length - a.word.length);
+
+      for (const item of sorted) {
+        const word = item.word.toUpperCase();
+        let placed = false;
+
+        for (let tries = 0; tries < 500; tries++) {
+          const [dr, dc] = DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)];
+          const startR = Math.floor(Math.random() * GRID_SIZE);
+          const startC = Math.floor(Math.random() * GRID_SIZE);
+
+          if (canPlaceWord(word, startR, startC, dr, dc)) {
+            const coords = [];
+            for (let i = 0; i < word.length; i++) {
+              const r = startR + dr * i;
+              const c = startC + dc * i;
+              grid[r][c] = word[i];
+              coords.push({ r, c });
+            }
+            placedWords.push({
+              word,
+              label: item.label,
+              meaning: item.meaning,
+              coords,
+              found: false
+            });
+            placed = true;
+            break;
+          }
+        }
+
+        if (!placed) return false;
+      }
+
+      // Mantener el orden original en la lista visual
+      placedWords.sort(
+        (a, b) =>
+          WORDS_DATA.findIndex(w => w.word === a.word) -
+          WORDS_DATA.findIndex(w => w.word === b.word)
+      );
+
+      // Rellenar celdas vacías con letras aleatorias en español
+      const alphabet = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ';
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (!grid[r][c]) {
+            grid[r][c] = alphabet[Math.floor(Math.random() * alphabet.length)];
+          }
+        }
+      }
+
+      return true;
+    }
+
+    function canPlaceWord(word, startR, startC, dr, dc) {
+      for (let i = 0; i < word.length; i++) {
+        const r = startR + dr * i;
+        const c = startC + dc * i;
+        if (r < 0 || r >= GRID_SIZE || c < 0 || c >= GRID_SIZE) return false;
+        if (grid[r][c] !== null && grid[r][c] !== word[i]) return false;
+      }
+      return true;
+    }
+
+    function renderGrid() {
+      gridContainer.innerHTML = '';
+
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const cell = document.createElement('div');
+          cell.dataset.r = r;
+          cell.dataset.c = c;
+          cell.textContent = grid[r][c];
+          cell.setAttribute('role', 'gridcell');
+          cell.className =
+            'grid-cell flex items-center justify-center rounded-md sm:rounded-lg bg-white text-ink font-bold text-xs sm:text-sm md:text-base shadow-xs border border-roseDust/55 cursor-pointer';
+
+          gridContainer.appendChild(cell);
+        }
+      }
+    }
+
+    function renderWordList() {
+      wordListEl.innerHTML = '';
+
+      placedWords.forEach(item => {
+        const li = document.createElement('li');
+        li.className = `p-2.5 sm:p-3 rounded-2xl border transition-all duration-300 ${
+          item.found
+            ? 'bg-blush/85 border-burgundy/35'
+            : 'bg-cream/85 border-roseDust/75'
+        }`;
+
+        li.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold tracking-wider text-sm ${
+              item.found ? 'line-through text-burgundy' : 'text-ink'
+            }">
+              ${item.label}
+            </span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+              item.found
+                ? 'bg-burgundy text-white'
+                : 'bg-white text-ink/55 border border-roseDust/65'
+            }">
+              ${item.found ? '¡Encontrada! ♥' : `${item.word.length} letras`}
+            </span>
+          </div>
+          <p class="mt-1 text-xs leading-snug ${
+            item.found ? 'text-burgundy font-medium' : 'text-ink/70'
+          }">
+            ${item.meaning}
+          </p>
+        `;
+
+        wordListEl.appendChild(li);
+      });
+    }
+
+    function getLineCells(start, end) {
+      const dr = end.r - start.r;
+      const dc = end.c - start.c;
+
+      const absR = Math.abs(dr);
+      const absC = Math.abs(dc);
+
+      // Solo líneas rectas horizontales, verticales o diagonales a 45°
+      if (dr !== 0 && dc !== 0 && absR !== absC) {
+        return [start];
+      }
+
+      const steps = Math.max(absR, absC);
+      const stepR = steps === 0 ? 0 : dr / steps;
+      const stepC = steps === 0 ? 0 : dc / steps;
+
+      const cells = [];
+      for (let i = 0; i <= steps; i++) {
+        cells.push({
+          r: start.r + stepR * i,
+          c: start.c + stepC * i
+        });
+      }
+      return cells;
+    }
+
+    function updateCellStyles() {
+      const foundSet = new Set();
+      placedWords.forEach(item => {
+        if (item.found) {
+          item.coords.forEach(pt => foundSet.add(`${pt.r},${pt.c}`));
+        }
+      });
+
+      const selectingSet = new Set(currentSelection.map(pt => `${pt.r},${pt.c}`));
+
+      const cells = gridContainer.querySelectorAll('.grid-cell');
+      cells.forEach(cell => {
+        const key = `${cell.dataset.r},${cell.dataset.c}`;
+        cell.classList.remove('cell-selecting', 'cell-found');
+
+        if (foundSet.has(key)) {
+          cell.classList.add('cell-found');
+        }
+        if (selectingSet.has(key)) {
+          cell.classList.add('cell-selecting');
+        }
+      });
+    }
+
+    function checkSelection() {
+      if (currentSelection.length < 2) return;
+
+      const selectedWord = currentSelection.map(pt => grid[pt.r][pt.c]).join('');
+      const reversedWord = selectedWord.split('').reverse().join('');
+
+      const match = placedWords.find(
+        item => !item.found && (item.word === selectedWord || item.word === reversedWord)
+      );
+
+      if (match) {
+        match.found = true;
+        AudioController.playWordFoundChime();
+        renderWordList();
+        updateProgress(false, match.label);
+      }
+    }
+
+    function updateProgress(isReset = false, lastWord = '') {
+      const foundTotal = placedWords.filter(w => w.found).length;
+      const total = placedWords.length;
+      const percent = Math.round((foundTotal / total) * 100);
+
+      foundCountEl.textContent = foundTotal;
+      progressBarEl.style.width = `${percent}%`;
+
+      if (isReset) {
+        statusMessageEl.textContent = '¡Comienza buscando tu primera palabra!';
+        return;
+      }
+
+      if (foundTotal === total) {
+        statusMessageEl.textContent = '¡Descubriste las 10 palabras! ♥';
+        AudioController.playVictoryChime();
+        triggerCelebration();
+      } else if (lastWord) {
+        const remaining = total - foundTotal;
+        statusMessageEl.textContent = `¡Encontraste "${lastWord}"! Te ${
+          remaining === 1 ? 'queda 1 palabra' : `quedan ${remaining} palabras`
+        }.`;
+      }
+    }
+
+    function getCellFromPoint(clientX, clientY) {
+      const target = document.elementFromPoint(clientX, clientY);
+      if (!target || !target.classList.contains('grid-cell')) return null;
+      return {
+        r: parseInt(target.dataset.r, 10),
+        c: parseInt(target.dataset.c, 10)
+      };
+    }
+
+    // Interacción unificada para ratón y pantallas táctiles
+    gridContainer.addEventListener('pointerdown', e => {
+      const cell = getCellFromPoint(e.clientX, e.clientY);
+      if (!cell) return;
+
+      isDragging = true;
+      startCell = cell;
+      currentSelection = [cell];
+      updateCellStyles();
+    });
+
+    window.addEventListener('pointermove', e => {
+      if (!isDragging || !startCell) return;
+
+      const cell = getCellFromPoint(e.clientX, e.clientY);
+      if (!cell) return;
+
+      currentSelection = getLineCells(startCell, cell);
+      updateCellStyles();
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (!isDragging) return;
+      checkSelection();
+      isDragging = false;
+      startCell = null;
+      currentSelection = [];
+      updateCellStyles();
+    });
+
+    // Botón Pista: ilumina la letra inicial de una palabra pendiente
+    document.getElementById('btn-hint').addEventListener('click', () => {
+      const pending = placedWords.filter(w => !w.found);
+      if (pending.length === 0) return;
+
+      const targetWord = pending[Math.floor(Math.random() * pending.length)];
+      const firstCoord = targetWord.coords[0];
+
+      const cellEl = gridContainer.querySelector(
+        `.grid-cell[data-r="${firstCoord.r}"][data-c="${firstCoord.c}"]`
+      );
+
+      if (cellEl) {
+        cellEl.classList.remove('cell-hint');
+        void cellEl.offsetWidth;
+        cellEl.classList.add('cell-hint');
+        statusMessageEl.textContent = `Pista: mira dónde empieza "${targetWord.label}".`;
+      }
+    });
+
+    // Botón Revelar: descubre una palabra pendiente
+    document.getElementById('btn-reveal').addEventListener('click', () => {
+      const pending = placedWords.filter(w => !w.found);
+      if (pending.length === 0) return;
+
+      const targetWord = pending[0];
+      targetWord.found = true;
+      AudioController.playWordFoundChime();
+
+      renderWordList();
+      updateCellStyles();
+      updateProgress(false, targetWord.label);
+    });
+
+    // Confeti y modal de victoria
+    function triggerCelebration() {
+      if (typeof confetti === 'function') {
+        const colors = ['#7A2036', '#C59B5F', '#E8B4BC', '#F7E6E8'];
+        confetti({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors
+        });
+        setTimeout(() => {
+          confetti({
+            particleCount: 55,
+            angle: 60,
+            spread: 55,
+            origin: { x: 0 },
+            colors
+          });
+          confetti({
+            particleCount: 55,
+            angle: 120,
+            spread: 55,
+            origin: { x: 1 },
+            colors
+          });
+        }, 300);
+      }
+
+      setTimeout(() => {
+        celebrationModal.classList.remove('hidden');
+        celebrationModal.classList.add('flex');
+      }, 450);
+    }
+
+    function hideModal() {
+      celebrationModal.classList.add('hidden');
+      celebrationModal.classList.remove('flex');
+    }
+
+    // Eventos de botones
+    document.getElementById('btn-new-board').addEventListener('click', initGame);
+    document.getElementById('btn-play-again').addEventListener('click', initGame);
+    document.getElementById('btn-close-modal').addEventListener('click', hideModal);
+
+    btnToggleMusic.addEventListener('click', () => {
+      AudioController.toggle();
+    });
+
+    btnStartGame.addEventListener('click', () => {
+      AudioController.start();
+      welcomeScreen.classList.add('opacity-0', 'scale-105', 'pointer-events-none');
+      setTimeout(() => {
+        welcomeScreen.classList.add('hidden');
+      }, 700);
+    });
+
+    celebrationModal.addEventListener('click', e => {
+      if (e.target === celebrationModal) hideModal();
+    });
+
+    // Iniciar tablero
+    initGame();
+  </script>
+</body>
+</html>

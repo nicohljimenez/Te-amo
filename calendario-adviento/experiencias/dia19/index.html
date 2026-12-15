@@ -140,16 +140,6 @@
       min-height: 20px;
     }
 
-    .shake {
-      animation: shakeAnim 0.35s ease;
-    }
-
-    @keyframes shakeAnim {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-8px); }
-      75% { transform: translateX(8px); }
-    }
-
     /* ================= ETAPA 2: CORAZÓN DE PARTÍCULAS ================= */
     #heartScene {
       background: radial-gradient(circle at center, #141124 0%, #06060a 100%);
@@ -205,10 +195,71 @@
       overflow-y: auto;
     }
 
-    .close-letter-btn {
+    .letter-actions {
       position: sticky;
       top: 0;
+      z-index: 5;
       float: right;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Botón en forma de corazón con ícono de nota musical */
+    .heart-music-btn {
+      position: relative;
+      width: 48px;
+      height: 44px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 6px 14px rgba(185, 45, 95, 0.28));
+      transition: transform 0.2s ease;
+    }
+
+    .heart-music-btn:hover {
+      transform: scale(1.1);
+    }
+
+    .heart-music-btn:active {
+      transform: scale(0.96);
+    }
+
+    .heart-music-btn svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .heart-shape {
+      fill: #d94878;
+      transition: fill 0.25s ease;
+    }
+
+    .heart-music-btn.is-paused .heart-shape {
+      fill: #e8a8bc;
+    }
+
+    .music-note-icon {
+      fill: #ffffff;
+    }
+
+    .heart-music-btn.is-playing {
+      animation: heartBeat 1.5s ease-in-out infinite;
+    }
+
+    @keyframes heartBeat {
+      0%, 100% { transform: scale(1); }
+      20% { transform: scale(1.12); }
+      40% { transform: scale(1); }
+      60% { transform: scale(1.07); }
+    }
+
+    .close-letter-btn {
       width: 34px;
       height: 34px;
       border: none;
@@ -233,6 +284,7 @@
       font-size: 1.8rem;
       color: #7c2645;
       margin-bottom: 18px;
+      padding-right: 92px;
     }
 
     /* Espacio para tu imagen */
@@ -268,7 +320,7 @@
 </head>
 <body>
 
-  <!-- ================= ETAPA 1: CANDADO (CLAVE: 01 08 26) ================= -->
+  <!-- ================= ETAPA 1: CANDADO ================= -->
   <section class="scene" id="lockScene">
     <h1 class="lock-heading">Siempre elijo amarte</h1>
 
@@ -298,8 +350,8 @@
         </div>
       </div>
 
-      <p class="lock-caption">El día que todo cambio para mejor</p>
-      <p class="lock-status" id="lockStatus">Ingresa la clave: 01 · 08 · 26</p>
+      <p class="lock-caption">El día que todo cambio...</p>
+      <p class="lock-status" id="lockStatus"></p>
     </div>
   </section>
 
@@ -312,7 +364,30 @@
   <!-- ================= ETAPA 3: CARTA ("PARA TI") ================= -->
   <section class="scene hidden" id="letterScene">
     <article class="letter-card">
-      <button class="close-letter-btn" id="closeLetterBtn" aria-label="Cerrar carta">&times;</button>
+      <div class="letter-actions">
+        <button
+          type="button"
+          class="heart-music-btn is-paused"
+          id="heartMusicBtn"
+          aria-label="Reproducir audio especial del corazón"
+          title="Audio especial"
+        >
+          <svg viewBox="0 0 48 44" aria-hidden="true">
+            <path
+              class="heart-shape"
+              d="M24 41.2C24 41.2 4.5 28.6 4.5 14.2C4.5 8.1 9.2 3.5 15.1 3.5C18.8 3.5 22.1 5.4 24 8.3C25.9 5.4 29.2 3.5 32.9 3.5C38.8 3.5 43.5 8.1 43.5 14.2C43.5 28.6 24 41.2 24 41.2Z"
+            />
+            <!-- Ícono de nota musical -->
+            <path
+              class="music-note-icon"
+              d="M28.5 12.2L21.5 13.9C21.1 14 20.8 14.4 20.8 14.8V24.6C20.1 24.3 19.3 24.2 18.4 24.4C16.3 24.8 14.9 26.5 15.2 28.2C15.5 29.9 17.5 30.9 19.6 30.5C21.4 30.1 22.7 28.8 22.8 27.3V18.2L27.5 17.1V22.9C26.8 22.6 26 22.5 25.1 22.7C23 23.1 21.6 24.8 21.9 26.5C22.2 28.2 24.2 29.2 26.3 28.8C28.1 28.4 29.4 27.1 29.5 25.6V13C29.5 12.5 29 12.1 28.5 12.2Z"
+            />
+          </svg>
+        </button>
+
+        <button class="close-letter-btn" id="closeLetterBtn" aria-label="Cerrar carta">&times;</button>
+      </div>
+
       <h2 class="letter-title">Para ti</h2>
 
       <!-- ESPACIO PARA TU IMAGEN: cambia el src por tu foto o GIF -->
@@ -321,39 +396,105 @@
       </div>
 
       <!-- ESPACIO PARA ESCRIBIR TU CARTA -->
-      <div class="letter-body" id="letterText">Escribe aquí tu carta...
+      <div class="letter-body" id="letterText">En este diecinueve te miro y confío
+en todo lo bueno que aún está por venir,
+eres calma en el ruido, abrigo en el frío,
+y una de las razones más lindas de existir.
 
-Cada momento contigo se ha vuelto especial y guardar este recuerdo aquí es mi forma de recordarte cuánto te quiero.
+Me da tranquilidad saber que estás cerca,
+sentir que contigo no tengo que actuar,
+y ver cómo el tiempo nos deja más cerca
+de todo lo hermoso que está por llegar.
 
-Gracias por cada detalle, por tu compañía y por hacer que todo se sienta más bonito.</div>
+En medio de tantas pruebas y días,
+tu presencia sigue siendo un buen lugar,
+donde se acomodan todas las manías
+y vuelve la paz a querer quedarse a estar.
+
+Sigo creyendo en lo que juntos soñamos,
+en la suavidad de cada despertar,
+y en todo el afecto que hoy cultivamos
+con ganas sinceras de seguir avanzando. </div>
     </article>
   </section>
 
-  <!-- CANCIÓN: se reproduce al pulsar "Ver carta" -->
+  <!-- AUDIO 1: suena al pulsar "Ver carta" -->
   <audio id="cartaAudio" src="../../assets/audio/Morat - Aprender A Quererte (Letra).mp3" preload="auto"></audio>
+
+  <!-- AUDIO 2: audio distinto que suena al pulsar el botón corazón dentro de la carta -->
+  <audio id="corazonAudio" src="../../assets/audio/poemas/dia19-Poema-dia-diecinueve.mp3" preload="auto"></audio>
 
   <script>
     /* =====================================================================
        CONFIGURACIÓN PRINCIPAL
        ===================================================================== */
     const CLAVE_CORRECTA = ["01", "08", "26"];
-    const RUTA_IMAGEN = "tu-imagen.jpg";   // Cambia por la ruta o URL de tu imagen
-    const RUTA_CANCION = "../../assets/audio/Morat - Aprender A Quererte (Letra).mp3"; // Cambia por la ruta o URL de tu canción
+    const RUTA_IMAGEN = "../../assets/img/imagenAnimadaParque.jpeg"; // Cambia por la ruta o URL de tu imagen
 
-    const TEXTO_CARTA = `Escribe aquí tu carta...
+    // 1. Audio que suena al abrir la carta ("Ver carta")
+    const RUTA_CANCION_CARTA = "../../assets/audio/Morat - Aprender A Quererte (Letra).mp3";
 
-Desde el 01 · 08 · 26 todo cambió para bien. Quería dejarte este espacio para recordarte lo importante que eres para mí y lo mucho que valoro cada momento compartido.
+    // 2. Audio distinto que suena al oprimir el botón corazón
+    const RUTA_AUDIO_CORAZON = "../../assets/audio/poemas/dia19-Poema-dia-diecinueve.mp3";
 
-Aquí puedes escribir todo lo que sientas, párrafo por párrafo, con total libertad.`;
+    const TEXTO_CARTA = `En este diecinueve te miro y confío
+en todo lo bueno que aún está por venir,
+eres calma en el ruido, abrigo en el frío,
+y una de las razones más lindas de existir.
 
-    // Aplicar imagen y texto configurados
+Me da tranquilidad saber que estás cerca,
+sentir que contigo no tengo que actuar,
+y ver cómo el tiempo nos deja más cerca
+de todo lo hermoso que está por llegar.
+
+En medio de tantas pruebas y días,
+tu presencia sigue siendo un buen lugar,
+donde se acomodan todas las manías
+y vuelve la paz a querer quedarse a estar.
+
+Sigo creyendo en lo que juntos soñamos,
+en la suavidad de cada despertar,
+y en todo el afecto que hoy cultivamos
+con ganas sinceras de seguir avanzando.`;
+
+    // Aplicar imagen, texto y ambos audios configurados
     const letterImageEl = document.getElementById("letterImage");
     const letterTextEl = document.getElementById("letterText");
     const cartaAudioEl = document.getElementById("cartaAudio");
+    const corazonAudioEl = document.getElementById("corazonAudio");
+    const heartMusicBtn = document.getElementById("heartMusicBtn");
 
     letterImageEl.src = RUTA_IMAGEN;
     letterTextEl.textContent = TEXTO_CARTA;
-    cartaAudioEl.src = RUTA_CANCION;
+    cartaAudioEl.src = RUTA_CANCION_CARTA;
+    corazonAudioEl.src = RUTA_AUDIO_CORAZON;
+
+    function syncHeartAudioState() {
+      const isPlaying = !corazonAudioEl.paused;
+      heartMusicBtn.classList.toggle("is-playing", isPlaying);
+      heartMusicBtn.classList.toggle("is-paused", !isPlaying);
+      heartMusicBtn.setAttribute(
+        "aria-label",
+        isPlaying ? "Pausar audio especial del corazón" : "Reproducir audio especial del corazón"
+      );
+    }
+
+    corazonAudioEl.addEventListener("play", syncHeartAudioState);
+    corazonAudioEl.addEventListener("pause", syncHeartAudioState);
+    corazonAudioEl.addEventListener("ended", syncHeartAudioState);
+
+    // Botón corazón: reproduce/pausa el segundo audio y pausa el audio de la carta para que no se encimen
+    heartMusicBtn.addEventListener("click", () => {
+      if (corazonAudioEl.paused) {
+        cartaAudioEl.pause();
+        corazonAudioEl.currentTime = 0;
+        corazonAudioEl.play().catch((err) => {
+          console.log("Verifica la ruta del audio del corazón:", err);
+        });
+      } else {
+        corazonAudioEl.pause();
+      }
+    });
 
     /* =====================================================================
        LÓGICA DEL CANDADO (00 a 99 en cada rueda)
@@ -364,7 +505,6 @@ Aquí puedes escribir todo lo que sientas, párrafo por párrafo, con total libe
     const lockScene = document.getElementById("lockScene");
     const heartScene = document.getElementById("heartScene");
     const letterScene = document.getElementById("letterScene");
-    const padlockCard = document.getElementById("padlockCard");
     const lockStatus = document.getElementById("lockStatus");
 
     function formatTwoDigits(num) {
@@ -392,7 +532,7 @@ Aquí puedes escribir todo lo que sientas, párrafo por párrafo, con total libe
           startHeartParticles();
         }, 550);
       } else {
-        lockStatus.textContent = `Combinación actual: ${entered.join(" · ")}`;
+        lockStatus.textContent = "";
       }
     }
 
@@ -407,7 +547,6 @@ Aquí puedes escribir todo lo que sientas, párrafo por párrafo, con total libe
       });
     });
 
-    // Permitir cambiar números con la rueda del ratón sobre cada ventana
     currentDialValues.forEach((_, idx) => {
       const winEl = document.getElementById(`dial-${idx}`);
       winEl.addEventListener("wheel", (e) => {
@@ -423,7 +562,7 @@ Aquí puedes escribir todo lo que sientas, párrafo por párrafo, con total libe
     renderDials();
 
     /* =====================================================================
-       ANIMACIÓN DE PARTÍCULAS: CORAZÓN + "I LOVE YOU"
+       ANIMACIÓN DE PARTÍCULAS: CORAZÓN + "TE AMO"
        ===================================================================== */
     const canvas = document.getElementById("particleCanvas");
     const ctx = canvas.getContext("2d");
@@ -436,7 +575,6 @@ Aquí puedes escribir todo lo que sientas, párrafo por párrafo, con total libe
       const scale = Math.min(width, height) * 0.0155;
       const targets = [];
 
-      // Puntos a lo largo del contorno del corazón
       const totalOutline = 360;
       for (let i = 0; i < totalOutline; i++) {
         const t = (i / totalOutline) * Math.PI * 2;
@@ -454,7 +592,6 @@ Aquí puedes escribir todo lo que sientas, párrafo por párrafo, con total libe
         });
       }
 
-      // Muestreo de partículas sobre el texto "I LOVE YOU" al centro
       const offCanvas = document.createElement("canvas");
       offCanvas.width = width;
       offCanvas.height = height;
@@ -528,12 +665,13 @@ Aquí puedes escribir todo lo que sientas, párrafo por párrafo, con total libe
     });
 
     /* =====================================================================
-       BOTÓN "VER CARTA" -> ABRE LA CARTA Y REPRODUCE LA CANCIÓN
+       BOTÓN "VER CARTA" -> ABRE LA CARTA Y REPRODUCE EL AUDIO DE LA CARTA
        ===================================================================== */
     document.getElementById("openLetterBtn").addEventListener("click", () => {
+      corazonAudioEl.pause();
       cartaAudioEl.currentTime = 0;
       cartaAudioEl.play().catch((err) => {
-        console.log("Verifica la ruta de tu canción:", err);
+        console.log("Verifica la ruta de la canción de la carta:", err);
       });
 
       heartScene.classList.add("hidden");
@@ -541,6 +679,7 @@ Aquí puedes escribir todo lo que sientas, párrafo por párrafo, con total libe
     });
 
     document.getElementById("closeLetterBtn").addEventListener("click", () => {
+      corazonAudioEl.pause();
       letterScene.classList.add("hidden");
       heartScene.classList.remove("hidden");
     });

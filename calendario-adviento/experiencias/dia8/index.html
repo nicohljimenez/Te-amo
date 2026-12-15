@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi amor</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Jost:wght@500&family=Playfair+Display:ital,wght@1,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;overflow:hidden;color:#fff3e0}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#cap{position:fixed;top:11%;left:0;right:0;padding:0 24px;text-align:center;white-space:pre-line;font:italic 30px/1.25 'Playfair Display',Georgia,serif;text-shadow:0 2px 14px rgba(0,0,0,.7);opacity:0;transition:opacity .8s;pointer-events:none}
+#hint{position:fixed;bottom:calc(6% + env(safe-area-inset-bottom,0px));left:0;right:0;padding:0 30px;text-align:center;font:500 11px/1.6 'Jost',sans-serif;letter-spacing:.28em;color:#d9b46a;opacity:0;transition:opacity .8s;pointer-events:none}
+#cap.on,#hint.on{opacity:1}
+#dot{position:fixed;left:50%;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:#fff;box-shadow:0 0 28px 10px rgba(255,170,220,.45);animation:p 2s infinite;pointer-events:none;transition:opacity .6s}
+@keyframes p{50%{transform:scale(1.25);opacity:.8}}
+.ib{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));width:38px;height:38px;border-radius:50%;border:1px solid rgba(217,180,106,.45);background:rgba(0,0,0,.35);color:#e8c98a;display:grid;place-items:center;cursor:pointer;z-index:5}
+#fs{left:12px}#snd{right:12px}
+.ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="dot"></div>
+<div id="cap"></div>
+<div id="hint"></div>
+<button class="ib" id="fs" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+<button class="ib" id="snd" aria-label="Sonido"></button>
+<audio id="song" loop preload="auto"></audio>
+<script>
+/* ===== PERSONALIZA AQUÍ ===== */
+const CONFIG = {
+  AUDIO_SRC: '../../assets/audio/poemas/MisSentimientosRevueltos.mp3',   // <-- AQUÍ PONES TU AUDIO (misma carpeta que este archivo, o una ruta como 'audio/mi-cancion.mp3')
+  NAME: 'Mi amor',
+  T1: 'Toca y arrastra',
+  H1: 'PASA EL DEDO POR LA PANTALLA · MEJOR CON SONIDO',
+  T2: 'No sé decirlo con palabras.',
+  T3: 'Revuélvelo',
+  H3: 'ARRASTRA EL DEDO POR LA PANTALLA',
+  T4: 'Esto es lo que siento cuando llegas.',
+  T5: 'Ahora destrúyelo',
+  H5: 'ARRASTRA PARA DESTRUIR EL NOMBRE',
+  FINAL: 'Siempre vuelvo a ti.'     // último mensaje (no hay carta)
+};
+const $ = id => document.getElementById(id), R = Math.random;
+const cv = $('c'), gl = cv.getContext('webgl2', { alpha: false, antialias: false });
+if (!gl) { document.body.innerHTML = '<p style="padding:40px;text-align:center">Tu navegador no soporta WebGL2.</p>'; throw 0; }
+gl.getExtension('EXT_color_buffer_float'); gl.getExtension('EXT_color_buffer_half_float');
+
+/* ===== AUDIO: empieza en el primer toque/clic y no se detiene ===== */
+const au = $('song');
+let ac, mg, started = false, synthOn = false, muted = false;
+const ON = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 010 7M19 6a9 9 0 010 12"/></svg>';
+const OFF = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM17 9l5 6M22 9l-5 6"/></svg>';
+$('snd').innerHTML = ON;
+function startMusic() {
+  if (started) return; started = true;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  try { ac = new AC(); ac.resume(); mg = ac.createGain(); mg.connect(ac.destination); } catch (e) {}
+  if (CONFIG.AUDIO_SRC) { au.addEventListener('error', synth, { once: true }); au.src = CONFIG.AUDIO_SRC; au.volume = .85; au.play().catch(synth); }
+  else synth();
+}
+function synth() { // melodía suave de respaldo si no se encuentra el archivo
+  if (synthOn || !ac) return; synthOn = true;
+  const dl = ac.createDelay(), fb = ac.createGain(); dl.delayTime.value = .38; fb.gain.value = .4; dl.connect(fb); fb.connect(dl); dl.connect(mg);
+  const prog = [[0, 7, 11, 16], [-5, 2, 7, 11], [-3, 4, 7, 12], [-7, 0, 4, 9]], pat = [0, 1, 2, 3, 2, 1, 3, 2];
+  let n = ac.currentTime + .1, i = 0;
+  const note = (s, t, d, v) => {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = 261.63 * 2 ** (s / 12);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(mg); g.connect(dl); o.start(t); o.stop(t + d + .05);
+  };
+  setInterval(() => { while (n < ac.currentTime + 1) { const c = prog[(i >> 3) % 4], k = i % 8; note(c[pat[k]], n, 1.6, .12); if (k === 0) note(c[0] - 12, n, 3.8, .09); n += .5; i++; } }, 200);
+}
+$('snd').onclick = () => { muted = !muted; au.muted = muted; if (mg) mg.gain.value = muted ? 0 : 1; $('snd').innerHTML = muted ? OFF : ON; };
+$('fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+
+/* ===== FLUIDO (WebGL2) ===== */
+const VS = '#version 300 es\nin vec2 p;out vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0,1);}';
+const HD = '#version 300 es\nprecision highp float;in vec2 uv;out vec4 o;';
+const NB = 'float L=texture(X,uv-vec2(ts.x,0)).V,R=texture(X,uv+vec2(ts.x,0)).V,T=texture(X,uv+vec2(0,ts.y)).W,B=texture(X,uv-vec2(0,ts.y)).W;';
+const nb = (X, V, W) => NB.replace(/X/g, X).replace(/V/g, V).replace(/W/g, W);
+function mkProg(fs) {
+  const p = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, HD + fs]]) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); gl.attachShader(p, sh); }
+  gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); return { p, u: {} };
+}
+const P = {
+  adv: mkProg('uniform sampler2D v,s;uniform vec2 ts;uniform float dt,d;void main(){o=d*texture(s,uv-dt*texture(v,uv).xy*ts);}'),
+  splat: mkProg('uniform sampler2D t;uniform vec2 pt;uniform vec3 c;uniform float r,ar;void main(){vec2 q=uv-pt;q.x*=ar;o=vec4(texture(t,uv).rgb+c*exp(-dot(q,q)/r),1);}'),
+  curl: mkProg('uniform sampler2D v;uniform vec2 ts;void main(){' + nb('v', 'y', 'x') + 'o=vec4(.5*(R-L-T+B),0,0,1);}'),
+  vort: mkProg('uniform sampler2D v,c;uniform vec2 ts;uniform float cu,dt;void main(){' + nb('c', 'x', 'x') + 'float C=texture(c,uv).x;vec2 f=.5*vec2(abs(T)-abs(B),abs(R)-abs(L));f/=length(f)+1e-4;f*=cu*C;f.y*=-1.;o=vec4(clamp(texture(v,uv).xy+f*dt,-1000.,1000.),0,1);}'),
+  div: mkProg('uniform sampler2D v;uniform vec2 ts;void main(){' + nb('v', 'x', 'y') + 'o=vec4(.5*(R-L+T-B),0,0,1);}'),
+  pr: mkProg('uniform sampler2D p,d;uniform vec2 ts;void main(){' + nb('p', 'x', 'x') + 'o=vec4((L+R+B+T-texture(d,uv).x)*.25,0,0,1);}'),
+  grad: mkProg('uniform sampler2D p,v;uniform vec2 ts;void main(){' + nb('p', 'x', 'x') + 'o=vec4(texture(v,uv).xy-vec2(R-L,T-B),0,1);}'),
+  inj: mkProg('uniform sampler2D t,m;uniform float k;void main(){vec4 a=texture(m,uv);o=vec4(mix(texture(t,uv).rgb,a.rgb*1.6,a.a*k),1);}'),
+  disp: mkProg('uniform sampler2D d;void main(){o=vec4(1.-exp(-1.7*texture(d,uv).rgb),1);}')
+};
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+function run(pr, out, u) {
+  gl.useProgram(pr.p); let n = 0;
+  for (const k in u) {
+    const v = u[k], l = pr.u[k] ?? (pr.u[k] = gl.getUniformLocation(pr.p, k));
+    if (v.t) { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, v.t); gl.uniform1i(l, n++); }
+    else if (typeof v === 'number') gl.uniform1f(l, v);
+    else gl['uniform' + v.length + 'fv'](l, v);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.f : null);
+  gl.viewport(0, 0, out ? out.w : cv.width, out ? out.h : cv.height);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+function tex(w, h) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return { t, f, w, h };
+}
+function dbl(w, h) { let a = tex(w, h), b = tex(w, h); return { get r() { return a; }, get w() { return b; }, swap() { [a, b] = [b, a]; } }; }
+let W, H, ar, vel, dye, prs, dv, cu, vts, hm = null, nm = null;
+function size() {
+  W = innerWidth; H = innerHeight; ar = W / H; const d = Math.min(devicePixelRatio || 1, 1.5); cv.width = W * d; cv.height = H * d;
+  const res = r => ar > 1 ? [Math.round(r * ar), r] : [r, Math.round(r / ar)], [vw, vh] = res(128), [dw, dh] = res(512);
+  vel = dbl(vw, vh); dye = dbl(dw, dh); prs = dbl(vw, vh); dv = tex(vw, vh); cu = tex(vw, vh); vts = [1 / vw, 1 / vh]; hm = nm = null;
+}
+function mk(fn) { // máscara 2D -> textura
+  const w = 640, h = Math.round(640 * H / W), cn = document.createElement('canvas'); cn.width = w; cn.height = h; fn(cn.getContext('2d'), w, h);
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cn); return { t };
+}
+const heartMask = () => hm = hm || mk((c, w, h) => {
+  const sc = Math.min(w * .8, h * .5) / 34, g = c.createLinearGradient(w * .2, h * .3, w * .8, h * .75);
+  g.addColorStop(0, '#ffb04a'); g.addColorStop(.5, '#ff6a8a'); g.addColorStop(1, '#ff2d7a');
+  c.fillStyle = g; c.shadowColor = '#ff4d9a'; c.shadowBlur = 36; c.beginPath();
+  for (let i = 0; i <= 120; i++) { const t = i / 120 * 6.2832, x = 16 * Math.sin(t) ** 3, y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t); i ? c.lineTo(w / 2 + x * sc, h * .52 - (y + 2.5) * sc) : c.moveTo(w / 2 + x * sc, h * .52 - (y + 2.5) * sc); }
+  c.fill();
+});
+const nameMask = () => nm = nm || mk((c, w, h) => {
+  let fs = 220; c.font = `700 ${fs}px "Dancing Script",cursive`;
+  while (c.measureText(CONFIG.NAME).width > w * .86 && fs > 20) { fs -= 6; c.font = `700 ${fs}px "Dancing Script",cursive`; }
+  const g = c.createLinearGradient(w * .1, 0, w * .9, 0); g.addColorStop(0, '#ff8a4c'); g.addColorStop(.5, '#ff4fa0'); g.addColorStop(1, '#b24bff');
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = g; c.shadowColor = '#ff4fd0'; c.shadowBlur = 30; c.fillText(CONFIG.NAME, w / 2, h * .52); c.shadowBlur = 0; c.fillText(CONFIG.NAME, w / 2, h * .52);
+});
+const SC = [[1, .17, .84], [.7, .25, 1], [1, .5, .2], [1, .25, .55]];
+const pal = p => { const i = Math.floor(p) % 4, f = p % 1, a = SC[i], b = SC[(i + 1) % 4]; return [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * f); };
+function splat(x, y, dx, dy, col) {
+  run(P.splat, vel.w, { t: vel.r, pt: [x, y], c: [dx * 6000, dy * 6000, 0], r: .004, ar }); vel.swap();
+  run(P.splat, dye.w, { t: dye.r, pt: [x, y], c: col, r: .004, ar }); dye.swap();
+}
+function step(dt, diss, injM, injK) {
+  run(P.curl, cu, { v: vel.r, ts: vts });
+  run(P.vort, vel.w, { v: vel.r, c: cu, ts: vts, cu: 30, dt }); vel.swap();
+  run(P.div, dv, { v: vel.r, ts: vts });
+  for (let i = 0; i < 20; i++) { run(P.pr, prs.w, { p: prs.r, d: dv, ts: vts }); prs.swap(); }
+  run(P.grad, vel.w, { p: prs.r, v: vel.r, ts: vts }); vel.swap();
+  run(P.adv, vel.w, { v: vel.r, s: vel.r, ts: vts, dt, d: 1 / (1 + dt * .2) }); vel.swap();
+  run(P.adv, dye.w, { v: vel.r, s: dye.r, ts: vts, dt, d: 1 / (1 + dt * diss) }); dye.swap();
+  if (injM && injK > 0) { run(P.inj, dye.w, { t: dye.r, m: injM, k: injK }); dye.swap(); }
+  run(P.disp, null, { d: dye.r });
+}
+
+/* ===== TEXTOS Y FASES ===== */
+let ct, ht;
+function say(el, t) { const e = $(el); clearTimeout(el === 'cap' ? ct : ht); e.classList.remove('on'); if (!t) return; const id = setTimeout(() => { e.textContent = t; e.classList.add('on'); }, 650); el === 'cap' ? ct = id : ht = id; }
+let ph = 0, phT = 0, tp = 0, trav = 0, s1 = 0, s2 = 0, diss = 1, dissT = .9, injM = null, injK = 0, lp = null, T = 0, last = performance.now();
+function go(n) {
+  ph = n; phT = 0; tp = 0; s1 = s2 = 0;
+  if (n === 1) { $('dot').style.opacity = 0; say('cap', CONFIG.T2); say('hint', ''); }
+  if (n === 2) { say('cap', CONFIG.T4); say('hint', ''); dissT = 3.5; }
+  if (n === 3) { say('cap', ''); dissT = 3.5; }
+  if (n === 4) { say('cap', ''); say('hint', ''); dissT = 2.5; }
+}
+function phases(dt) {
+  phT += dt;
+  if (ph === 0 && tp > .05) go(1);
+  else if (ph === 1) { if (phT > 4 && !s1) { s1 = 1; say('cap', CONFIG.T3); say('hint', CONFIG.H3); } if (phT > 9 && tp > 4) go(2); }
+  else if (ph === 2) {
+    if (phT > 1.6 && !s1) { s1 = 1; injM = heartMask(); injK = .1; dissT = 1.2; }
+    if (phT > 6.8 && !s2) { s2 = 1; injK = 0; dissT = 3.5; }
+    if (phT > 9.3) go(3);
+  } else if (ph === 3) {
+    if (phT > .8 && !s1) { s1 = 1; injM = nameMask(); injK = .12; dissT = 1; }
+    if (phT > 3.6 && !s2) { s2 = 1; injK = 0; tp = 0; dissT = .7; say('cap', CONFIG.T5); say('hint', CONFIG.H5); }
+    if (s2 && (tp > 5 || phT > 50)) go(4);
+  } else if (ph === 4) { // el nombre se rehace y aparece el último mensaje (sin carta)
+    if (phT > 1.6 && !s1) { s1 = 1; injM = nameMask(); injK = .06; dissT = .9; }
+    if (phT > 4.2 && !s2) { s2 = 1; say('cap', CONFIG.FINAL); }
+  }
+}
+function move(x, y, dx, dy) {
+  const d = Math.hypot(dx, dy / ar); trav += d; tp += d;
+  const c = pal(T * .12 + trav * .5).map(v => v * .35); splat(x, y, dx, dy, c);
+}
+cv.addEventListener('pointerdown', e => { startMusic(); lp = [e.clientX / W, 1 - e.clientY / H]; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (!lp) return; const x = e.clientX / W, y = 1 - e.clientY / H; move(x, y, x - lp[0], y - lp[1]); lp = [x, y]; });
+addEventListener('pointerup', () => lp = null); addEventListener('pointercancel', () => lp = null);
+function frame(ts) {
+  const dt = Math.min(.02, (ts - last) / 1e3); last = ts; T += dt;
+  diss += (dissT - diss) * Math.min(1, dt * 3); phases(dt); step(dt, diss, injM, injK); requestAnimationFrame(frame);
+}
+addEventListener('resize', size); size();
+say('cap', CONFIG.T1); say('hint', CONFIG.H1);
+(document.fonts ? document.fonts.load('700 80px "Dancing Script"') : Promise.resolve()).catch(() => {}).then(() => requestAnimationFrame(frame));
+</script>
+</body>
+</html>

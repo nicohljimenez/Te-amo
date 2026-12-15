@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>El Hilo Rojo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0204;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #canvas3d {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      z-index: 4;
+    }
+
+    /* Personajes en esquinas */
+    .personaje {
+      position: fixed;
+      pointer-events: none;
+      z-index: 8;
+      object-fit: contain;
+      filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 14px rgba(255, 45, 85, 0.22));
+      transition: transform 0.3s ease;
+    }
+
+    .personaje-juan {
+      top: 56px;
+      left: 14px;
+      width: clamp(115px, 20vw, 205px);
+      height: auto;
+      animation: flotarJuan 4.2s ease-in-out infinite;
+    }
+
+    .personaje-nix {
+      bottom: 12px;
+      right: 14px;
+      width: clamp(115px, 20vw, 205px);
+      height: auto;
+      animation: flotarNix 4.5s ease-in-out infinite;
+    }
+
+    @keyframes flotarJuan {
+      0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+      50% { transform: translateY(-7px) rotate(1.5deg); }
+    }
+
+    @keyframes flotarNix {
+      0%, 100% { transform: translateY(0px) rotate(1.5deg); }
+      50% { transform: translateY(-7px) rotate(-1.5deg); }
+    }
+
+    /* Resplandor luminoso que sigue al mouse sobre el hilo */
+    .cursor-glow {
+      position: fixed;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(
+        circle,
+        rgba(255, 90, 120, 0.45) 0%,
+        rgba(255, 25, 65, 0.18) 42%,
+        rgba(255, 0, 45, 0) 72%
+      );
+      filter: blur(6px);
+      z-index: 10;
+      opacity: 0.75;
+      transition: width 0.2s ease, height 0.2s ease, opacity 0.2s ease;
+    }
+
+    .cursor-glow.activo {
+      width: 210px;
+      height: 210px;
+      opacity: 1;
+      background: radial-gradient(
+        circle,
+        rgba(255, 165, 180, 0.72) 0%,
+        rgba(255, 35, 75, 0.35) 42%,
+        rgba(255, 0, 50, 0) 72%
+      );
+    }
+
+    /* Controles superiores */
+    .top-bar {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    .btn-circle {
+      pointer-events: auto;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 170, 185, 0.3);
+      background: rgba(25, 6, 10, 0.65);
+      color: #ffe8ed;
+      font-size: 0.95rem;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      display: grid;
+      place-items: center;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-circle:hover {
+      background: rgba(55, 12, 22, 0.85);
+      transform: scale(1.05);
+    }
+
+    /* Botón Reprodúceme con corazón */
+    .btn-reproduceme {
+      pointer-events: auto;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 130, 155, 0.45);
+      background: rgba(35, 7, 14, 0.72);
+      color: #ffe8ed;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 0 16px rgba(255, 35, 75, 0.28);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-reproduceme:hover {
+      transform: scale(1.04);
+      background: rgba(65, 12, 25, 0.85);
+      box-shadow: 0 0 22px rgba(255, 50, 90, 0.5);
+    }
+
+    .btn-reproduceme .corazon {
+      color: #ff4d6d;
+      font-size: 1.1rem;
+      display: inline-block;
+      animation: latidoBtn 1.4s infinite ease-in-out;
+    }
+
+    @keyframes latidoBtn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.22); }
+    }
+
+    /* Palabras "Mi amor" iluminadas cuando se forma el corazón */
+    .titulo-mi-amor {
+      position: fixed;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.92);
+      font-family: "Dancing Script", cursive;
+      font-size: clamp(3.1rem, 10vw, 5.6rem);
+      font-weight: 700;
+      color: #ff4d6d;
+      text-shadow:
+        0 0 10px rgba(255, 77, 109, 0.95),
+        0 0 24px rgba(255, 20, 60, 0.8),
+        0 0 48px rgba(220, 0, 40, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 12;
+      white-space: nowrap;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .titulo-mi-amor.visible {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cursor-glow" id="cursorGlow"></div>
+  <canvas id="canvas3d"></canvas>
+
+  <!-- Personajes -->
+  <img src="../../assets/img/JuanAnimado.png" alt="Juan" class="personaje personaje-juan" id="imgJuan" />
+  <img src="../../assets/img/NikisAnimada.png" alt="Nikki" class="personaje personaje-nix" id="imgNix" />
+
+  <div class="top-bar">
+    <button class="btn-circle" id="btnReset" type="button" title="Reiniciar">↻</button>
+    <button class="btn-reproduceme" id="btnAudio" type="button">
+      <span id="textoAudio">Reprodúceme</span>
+      <span class="corazon">♥</span>
+    </button>
+  </div>
+
+  <div class="titulo-mi-amor" id="tituloMiAmor">Te Amo</div>
+
+  <!-- TU CANCIÓN -->
+  <audio id="cancion" src="cancion.mp3" loop preload="auto"></audio>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // =====================================================
+    // CONFIGURACIÓN DE CANCIÓN
+    // =====================================================
+    const RUTA_CANCION = "../../assets/audio/poemas/hiloRojo.mp3"; // Cambia por el archivo o enlace de tu canción
+    const cancion = document.getElementById("cancion");
+    cancion.src = RUTA_CANCION;
+
+    // =====================================================
+    // ESCENA 3D (HILO ROJO BRILLANTE Y CHISPAS)
+    // =====================================================
+    const canvas = document.getElementById("canvas3d");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x120306, 0.045);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0.4, 7.5);
+
+    scene.add(new THREE.AmbientLight(0xffb3c1, 0.7));
+    const luzCursor = new THREE.PointLight(0xff3b5c, 4.5, 7);
+    luzCursor.position.set(0, 0, 2.2);
+    scene.add(luzCursor);
+
+    const luzFija = new THREE.PointLight(0xff1e42, 2.2, 14);
+    luzFija.position.set(0, 2, 4);
+    scene.add(luzFija);
+
+    const imgJuan = document.getElementById("imgJuan");
+    const imgNix = document.getElementById("imgNix");
+    const planoInteraccion = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+
+    function pantallaAMundo(clientX, clientY) {
+      const ndc = new THREE.Vector2(
+        (clientX / window.innerWidth) * 2 - 1,
+        -(clientY / window.innerHeight) * 2 + 1
+      );
+      const rc = new THREE.Raycaster();
+      rc.setFromCamera(ndc, camera);
+      const out = new THREE.Vector3();
+      rc.ray.intersectPlane(planoInteraccion, out);
+      return out;
+    }
+
+    function obtenerPuntoAnclaPersonaje(elemento, ratioX, ratioY) {
+      const rect = elemento.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        return pantallaAMundo(
+          rect.left + rect.width * ratioX,
+          rect.top + rect.height * ratioY
+        );
+      }
+      return ratioX < 0.5
+        ? pantallaAMundo(window.innerWidth * 0.16, window.innerHeight * 0.24)
+        : pantallaAMundo(window.innerWidth * 0.84, window.innerHeight * 0.76);
+    }
+
+    // Puntos de control del hilo rojo en 3D
+    const numPuntos = 84;
+    const puntosBase = [];
+    let anclaJuan = new THREE.Vector3(-3.6, 1.8, 0);
+    let anclaNikki = new THREE.Vector3(3.6, -1.5, 0);
+
+    function recalcularTrayectoriaExtremos() {
+      // Punto de sujeción en Juan (mano/corazones arriba izquierda)
+      anclaJuan = obtenerPuntoAnclaPersonaje(imgJuan, 0.82, 0.42);
+      // Punto de sujeción en Nikki (mano/corazones abajo derecha)
+      anclaNikki = obtenerPuntoAnclaPersonaje(imgNix, 0.18, 0.42);
+
+      puntosBase.length = 0;
+      for (let i = 0; i < numPuntos; i++) {
+        const u = i / (numPuntos - 1);
+        const x = THREE.MathUtils.lerp(anclaJuan.x, anclaNikki.x, u);
+        const y =
+          THREE.MathUtils.lerp(anclaJuan.y, anclaNikki.y, u) +
+          Math.sin(u * Math.PI * 2.2) * 0.85 -
+          Math.sin(u * Math.PI) * 0.35;
+        const z = Math.cos(u * Math.PI * 2.5) * 0.65;
+        puntosBase.push(new THREE.Vector3(x, y, z));
+      }
+    }
+
+    recalcularTrayectoriaExtremos();
+
+    // Puntos objetivo en forma de corazón
+    const puntosCorazon = [];
+    for (let i = 0; i < numPuntos; i++) {
+      const ang = (i / (numPuntos - 1)) * Math.PI * 2;
+      const hx = 16 * Math.pow(Math.sin(ang), 3);
+      const hy =
+        13 * Math.cos(ang) -
+        5 * Math.cos(2 * ang) -
+        2 * Math.cos(3 * ang) -
+        Math.cos(4 * ang);
+      puntosCorazon.push(new THREE.Vector3(hx * 0.115, hy * 0.115 - 0.25, 0));
+    }
+
+    const puntosActuales = puntosBase.map((p) => p.clone());
+    const velocidades = puntosBase.map(() => new THREE.Vector3());
+
+    let curvaHilo = new THREE.CatmullRomCurve3(puntosActuales);
+    let tuboGeo = new THREE.TubeGeometry(curvaHilo, 150, 0.042, 12, false);
+    const tuboMat = new THREE.MeshStandardMaterial({
+      color: 0xff1e42,
+      emissive: 0xff143c,
+      emissiveIntensity: 1.55,
+      roughness: 0.2,
+      metalness: 0.1
+    });
+    const hiloMesh = new THREE.Mesh(tuboGeo, tuboMat);
+    scene.add(hiloMesh);
+
+    let haloGeo = new THREE.TubeGeometry(curvaHilo, 130, 0.11, 8, false);
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: 0xff2a55,
+      transparent: true,
+      opacity: 0.18
+    });
+    const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+    scene.add(haloMesh);
+
+    // Chispas / partículas luminosas
+    const numChispas = 220;
+    const posChispas = new Float32Array(numChispas * 3);
+    const velChispas = [];
+    for (let i = 0; i < numChispas; i++) {
+      posChispas[i * 3] = (Math.random() - 0.5) * 8;
+      posChispas[i * 3 + 1] = (Math.random() - 0.5) * 5;
+      posChispas[i * 3 + 2] = (Math.random() - 0.5) * 3;
+      velChispas.push({
+        vx: (Math.random() - 0.5) * 0.015,
+        vy: (Math.random() - 0.5) * 0.015,
+        vz: (Math.random() - 0.5) * 0.015
+      });
+    }
+    const chispasGeo = new THREE.BufferGeometry();
+    chispasGeo.setAttribute("position", new THREE.BufferAttribute(posChispas, 3));
+    const chispasMat = new THREE.PointsMaterial({
+      color: 0xff859b,
+      size: 0.09,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending
+    });
+    const chispasPoints = new THREE.Points(chispasGeo, chispasMat);
+    scene.add(chispasPoints);
+
+    // =====================================================
+    // ESTADOS Y CONTROL DE AUDIO
+    // =====================================================
+    let etapa = "hilo";
+    let tiempoEtapa = 0;
+
+    const cursorGlow = document.getElementById("cursorGlow");
+    const tituloMiAmor = document.getElementById("tituloMiAmor");
+    const btnAudio = document.getElementById("btnAudio");
+    const textoAudio = document.getElementById("textoAudio");
+    const btnReset = document.getElementById("btnReset");
+
+    btnAudio.addEventListener("click", () => {
+      if (cancion.paused) {
+        cancion.play().then(() => {
+          textoAudio.textContent = "Pausar";
+        }).catch(() => {});
+      } else {
+        cancion.pause();
+        textoAudio.textContent = "Reprodúceme";
+      }
+    });
+
+    const punteroNDC = new THREE.Vector2(99, 99);
+    const punteroMundo = new THREE.Vector3(99, 99, 0);
+    const raycaster = new THREE.Raycaster();
+
+    function actualizarCursor(clientX, clientY) {
+      cursorGlow.style.left = `${clientX}px`;
+      cursorGlow.style.top = `${clientY}px`;
+
+      punteroNDC.x = (clientX / window.innerWidth) * 2 - 1;
+      punteroNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+
+      raycaster.setFromCamera(punteroNDC, camera);
+      raycaster.ray.intersectPlane(planoInteraccion, punteroMundo);
+      luzCursor.position.set(punteroMundo.x, punteroMundo.y, 1.5);
+    }
+
+    window.addEventListener("pointermove", (e) => {
+      actualizarCursor(e.clientX, e.clientY);
+    });
+
+    window.addEventListener("pointerdown", (e) => {
+      actualizarCursor(e.clientX, e.clientY);
+      cursorGlow.classList.add("activo");
+    });
+
+    window.addEventListener("pointerup", () => {
+      cursorGlow.classList.remove("activo");
+    });
+
+    function reiniciarSecuencia() {
+      tituloMiAmor.classList.remove("visible");
+      etapa = "hilo";
+      tiempoEtapa = 0;
+      recalcularTrayectoriaExtremos();
+
+      for (let i = 0; i < numPuntos; i++) {
+        puntosActuales[i].copy(puntosBase[i]);
+        velocidades[i].set(0, 0, 0);
+      }
+    }
+
+    btnReset.addEventListener("click", reiniciarSecuencia);
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      recalcularTrayectoriaExtremos();
+    });
+
+    window.addEventListener("load", recalcularTrayectoriaExtremos);
+
+    const clock = new THREE.Clock();
+    const tramosSujetos = 7; // Cuántos puntos del inicio y del final quedan sujetos a Juan y a Nikki
+
+    function animar() {
+      requestAnimationFrame(animar);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.getElapsedTime();
+      tiempoEtapa += dt;
+
+      if (etapa === "hilo") {
+        // Actualiza las anclas por si cambia el tamaño de pantalla
+        anclaJuan = obtenerPuntoAnclaPersonaje(imgJuan, 0.82, 0.42);
+        anclaNikki = obtenerPuntoAnclaPersonaje(imgNix, 0.18, 0.42);
+
+        let cercaniaCursor = 0;
+        const radioInfluencia = 2.65;
+
+        for (let i = 0; i < numPuntos; i++) {
+          const base = puntosBase[i];
+          const u = i / (numPuntos - 1);
+
+          // 0 en los extremos (sujeto a Juan y Nikki), 1 en el centro (libre para mover)
+          const libertadCentro = Math.pow(Math.sin(u * Math.PI), 1.6);
+
+          const objetivo = new THREE.Vector3(
+            base.x + Math.cos(t * 1.4 + i * 0.15) * 0.08 * libertadCentro,
+            base.y + Math.sin(t * 2.0 + i * 0.22) * 0.22 * libertadCentro,
+            base.z + Math.cos(t * 1.7 + i * 0.18) * 0.22 * libertadCentro
+          );
+
+          // Solo los puntos del centro se mueven con el cursor; los tramos sujetos a Juan y Nikki no se sueltan
+          if (i >= tramosSujetos && i < numPuntos - tramosSujetos) {
+            const dist = puntosActuales[i].distanceTo(punteroMundo);
+            if (dist < radioInfluencia) {
+              const factor = Math.pow(1 - dist / radioInfluencia, 1.35);
+              const fuerza = factor * 0.22 * libertadCentro;
+              cercaniaCursor = Math.max(cercaniaCursor, factor);
+              const dir = new THREE.Vector3().subVectors(punteroMundo, puntosActuales[i]);
+              velocidades[i].addScaledVector(dir, fuerza);
+            }
+          }
+
+          const resorteFuerza = 0.032 + (1 - libertadCentro) * 0.18;
+          const resorte = new THREE.Vector3().subVectors(objetivo, puntosActuales[i]).multiplyScalar(resorteFuerza);
+          velocidades[i].add(resorte);
+          velocidades[i].multiplyScalar(0.915);
+        }
+
+        // Propagación elástica entre segmentos vecinos
+        for (let iter = 0; iter < 2; iter++) {
+          for (let i = 0; i < numPuntos - 1; i++) {
+            const diff = new THREE.Vector3().subVectors(puntosActuales[i + 1], puntosActuales[i]);
+            const ajuste = diff.multiplyScalar(0.08);
+            velocidades[i].add(ajuste);
+            velocidades[i + 1].sub(ajuste);
+          }
+        }
+
+        for (let i = 0; i < numPuntos; i++) {
+          puntosActuales[i].add(velocidades[i]);
+        }
+
+        // Sujeción firme de los tramos unidos a Juan y a Nikki para que no se salgan de su sitio
+        for (let k = 0; k < tramosSujetos; k++) {
+          const pesoJuan = 1 - k / tramosSujetos;
+          puntosActuales[k].lerp(anclaJuan, 0.35 + pesoJuan * 0.55);
+
+          const idxNikki = numPuntos - 1 - k;
+          const pesoNikki = 1 - k / tramosSujetos;
+          puntosActuales[idxNikki].lerp(anclaNikki, 0.35 + pesoNikki * 0.55);
+        }
+        puntosActuales[0].copy(anclaJuan);
+        puntosActuales[numPuntos - 1].copy(anclaNikki);
+
+        tuboMat.emissiveIntensity = 1.45 + cercaniaCursor * 2.2;
+        haloMat.opacity = 0.16 + cercaniaCursor * 0.34;
+        luzCursor.intensity = 3.5 + cercaniaCursor * 6.0;
+
+        curvaHilo = new THREE.CatmullRomCurve3(puntosActuales);
+        hiloMesh.geometry.dispose();
+        haloMesh.geometry.dispose();
+        hiloMesh.geometry = new THREE.TubeGeometry(curvaHilo, 150, 0.042, 12, false);
+        haloMesh.geometry = new THREE.TubeGeometry(curvaHilo, 130, 0.115, 8, false);
+
+        // Después de 1 minuto y 7 segundos (67s) interactuando con el hilo, forma el corazón
+        if (tiempoEtapa > 67) {
+          etapa = "miAmor";
+          tiempoEtapa = 0;
+          tituloMiAmor.classList.add("visible");
+        }
+      } else if (etapa === "miAmor") {
+        const latido = 1 + Math.sin(t * 4.5) * 0.035;
+        for (let i = 0; i < numPuntos; i++) {
+          const destino = puntosCorazon[i].clone().multiplyScalar(latido);
+          puntosActuales[i].lerp(destino, dt * 4.2);
+        }
+        tuboMat.emissiveIntensity = 2.1 + Math.sin(t * 4.5) * 0.45;
+        haloMat.opacity = 0.28 + Math.sin(t * 4.5) * 0.08;
+
+        curvaHilo = new THREE.CatmullRomCurve3(puntosActuales);
+        hiloMesh.geometry.dispose();
+        haloMesh.geometry.dispose();
+        hiloMesh.geometry = new THREE.TubeGeometry(curvaHilo, 150, 0.042, 12, true);
+        haloMesh.geometry = new THREE.TubeGeometry(curvaHilo, 130, 0.12, 8, true);
+      }
+
+      const attrPos = chispasGeo.attributes.position;
+      for (let i = 0; i < numChispas; i++) {
+        let x = attrPos.getX(i) + velChispas[i].vx;
+        let y = attrPos.getY(i) + velChispas[i].vy;
+        let z = attrPos.getZ(i) + velChispas[i].vz;
+        if (Math.abs(x) > 5.5) velChispas[i].vx *= -1;
+        if (Math.abs(y) > 3.5) velChispas[i].vy *= -1;
+        if (Math.abs(z) > 2.5) velChispas[i].vz *= -1;
+        attrPos.setXYZ(i, x, y, z);
+      }
+      attrPos.needsUpdate = true;
+
+      renderer.render(scene, camera);
+    }
+
+    animar();
+  </script>
+</body>
+</html>

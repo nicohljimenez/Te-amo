@@ -470,6 +470,32 @@
     .close-letter-btn:hover {
       background: #43272e;
     }
+
+    /* NUEVO: botón de audio dentro de la carta */
+    .audio-row {
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .audio-btn {
+      background: linear-gradient(135deg, #e91e63, #ad1457);
+      color: #fff;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(173, 20, 87, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .audio-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 14px 26px rgba(173, 20, 87, 0.45);
+    }
   </style>
 </head>
 <body>
@@ -499,10 +525,9 @@
       <div class="tap-hint">Toca la caja para abrir tu sorpresa ✨</div>
     </section>
 
-    <!-- 2. Muñecos + Rosa (CORREGIDO) -->
+    <!-- 2. Muñecos + Rosa -->
     <section class="character-scene" id="characterScene">
       <div class="character-stage">
-        <!-- Ruta corregida relativa al archivo index.html en dia16 -->
         <img src="../../assets/img/animacion pocoyo.png" alt="Pareja de muñecos abrazados" class="muneco-img" />
         <div class="rose-side" style="right: -8px; bottom: 10px;">
           <div class="rose-stem">
@@ -538,10 +563,20 @@
         </div>
         <button class="close-letter-btn" onclick="closeLetter()">Cerrar carta</button>
       </div>
+
+      <!-- NUEVO: botón de audio -->
+      <div class="audio-row">
+        <button class="audio-btn" id="audioBtn" onclick="toggleVoiceAudio()">🎧 Escuchar audio</button>
+      </div>
     </article>
   </main>
 
   <div class="Love_You">Te Amo</div>
+
+  <!-- NUEVO: música que suena al abrir la carta (cambia la ruta) -->
+  <audio id="bgMusic" src="../../assets/audio/instrumentales/Morat - 11 Besos _ Piano Tutorial _ Cover _ Partitura.mp3" loop preload="auto"></audio>
+  <!-- NUEVO: audio que suena al pulsar el botón (cambia la ruta) -->
+  <audio id="voiceAudio" src="../../assets/audio/poemas/PoemaDia10.mp3" preload="auto"></audio>
 
   <script>
     const heartsBg = document.getElementById("heartsBg");
@@ -556,6 +591,16 @@
       heart.style.animationDuration = `${7 + Math.random() * 8}s`;
       heart.style.animationDelay = `${Math.random() * 6}s`;
       heartsBg.appendChild(heart);
+    }
+
+    const bgMusic = document.getElementById("bgMusic");
+    const voiceAudio = document.getElementById("voiceAudio");
+    const audioBtn = document.getElementById("audioBtn");
+
+    bgMusic.volume = 0.6;
+
+    function resetAudioButton() {
+      audioBtn.textContent = "🎧 Escuchar audio";
     }
 
     function revealCharacter() {
@@ -573,11 +618,35 @@
     function openLetter() {
       document.getElementById("characterScene").classList.remove("active");
       document.getElementById("letterModal").classList.add("active");
+
+      // Al abrir la carta suena la música de fondo
+      bgMusic.currentTime = 0;
+      bgMusic.play().catch(() => {});
     }
+
+    function toggleVoiceAudio() {
+      if (voiceAudio.paused) {
+        bgMusic.pause(); // se detiene la música de fondo
+        voiceAudio.play().catch(() => {});
+        audioBtn.textContent = "⏸ Pausar audio";
+      } else {
+        voiceAudio.pause();
+        resetAudioButton();
+      }
+    }
+
+    // Cuando termina el audio, el botón vuelve a su estado inicial
+    voiceAudio.addEventListener("ended", resetAudioButton);
 
     function closeLetter() {
       document.getElementById("letterModal").classList.remove("active");
       document.getElementById("characterScene").classList.add("active");
+
+      // Al cerrar la carta se detiene todo
+      bgMusic.pause();
+      voiceAudio.pause();
+      voiceAudio.currentTime = 0;
+      resetAudioButton();
     }
   </script>
 </body>

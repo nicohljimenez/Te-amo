@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Esto es para ti 🎁</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@1,500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#5a2a14;font-family:'Cormorant Garamond',serif;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;display:block;touch-action:none}
+#msg{position:fixed;top:9%;left:0;right:0;text-align:center;padding:0 24px;color:#fff;font:italic 500 clamp(1.4rem,5.5vw,2.1rem)/1.3 'Playfair Display',serif;text-shadow:0 2px 14px rgba(40,10,0,.7);transition:opacity .25s;pointer-events:none}
+#hint{position:fixed;bottom:7%;left:0;right:0;text-align:center;color:#f3d9a4;font:600 .8rem 'Cormorant Garamond',serif;letter-spacing:.22em;text-transform:uppercase;animation:pulse 1.6s ease-in-out infinite;pointer-events:none;transition:opacity .3s}
+@keyframes pulse{50%{opacity:.35}}
+#letter{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(40,12,4,.45);perspective:1100px}
+#letter.on{display:flex}
+.paper{width:100%;max-width:400px;max-height:90vh;overflow:auto;padding:30px 26px 22px;border-radius:6px;background:linear-gradient(180deg,#fffaf0,#fbe9d6);box-shadow:0 30px 60px rgba(40,10,0,.55),inset 0 0 40px rgba(200,140,90,.18);color:#5b3b34;transform-origin:top center;animation:unroll 1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes unroll{from{transform:rotateX(-70deg) scaleY(.05);opacity:0}to{transform:rotateX(0) scaleY(1);opacity:1}}
+.paper h2{text-align:center;font:700 2.1rem 'Dancing Script',cursive;color:#e0356f}
+.paper .div{text-align:center;color:#e0356f;margin:2px 0 14px;font-size:.9rem}
+.foto{display:block;width:78%;margin:0 auto 16px;background:#fff;padding:7px;border-radius:3px;box-shadow:0 8px 20px rgba(60,20,0,.4);transform:rotate(-3deg)}
+.paper p{font-size:1.12rem;line-height:1.5;margin-bottom:11px}
+.firma{text-align:right;font:700 1.7rem 'Dancing Script',cursive;color:#c2185b;margin:6px 0 14px}
+#again{display:block;margin:0 auto;background:none;border:0;color:#a2736a;font:600 .95rem 'Cormorant Garamond',serif;text-decoration:underline;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="msg"></div>
+<div id="hint"></div>
+
+<div id="letter">
+  <div class="paper">
+    <h2>Para Mi amor</h2>
+    <div class="div">❤</div>
+    <!-- Opcional: pon tu foto aquí. Si no existe el archivo, no se muestra -->
+    <img class="foto" src="assets/img/foto.jpg" alt="" onerror="this.style.display='none'">
+    <p>En el día dieciséis quiero agradecer
+tu forma tan tuya de darme alegría,
+por hacerme reír hasta el anochecer
+y llenar de color cada nueva manía.</p>
+    <p>Tienes ese don de cambiar el humor
+con un solo gesto o una ocurrencia,
+y en cada momento me das tu calor
+con una ternura que deja presencia.</p>
+    <p>Hasta en las rutinas más simples de hoy,
+encuentras la forma de sacar sonrisas,
+y yo agradecida por todo te doy
+las gracias por tantas alegres prisas.</p>
+<p>Que nunca se apague ese toque especial
+que vuelve ligera cualquier situación,
+ni ese buen humor tan tuyo y cordial
+que siempre me alegra el rincón y el corazón.</p>
+    <div class="firma">Tu persona favorita</div>
+    <button id="again">Ver otra vez</button>
+  </div>
+</div>
+
+<!-- CAMBIA ESTA RUTA por tu música de fondo -->
+<audio id="bg" src="../../assets/audio/Christina Perri - A Thousand Years.mp3" loop preload="auto"></audio>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const msg=$('msg'),hint=$('hint');
+
+/* ---------- AUDIO ---------- */
+const bg=$('bg');
+bg.volume=.6;
+const music=()=>bg.play().catch(()=>{});           // suena al abrir el regalo (primer toque)
+$('again').onclick=()=>location.reload();
+
+/* ---------- ESCENA ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x4a2210);scene.fog=new THREE.Fog(0x4a2210,18,34);
+const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,80);
+const camGoal=new THREE.Vector3(0,8.5,10.5),lookGoal=new THREE.Vector3(0,1.2,0),look=lookGoal.clone();
+cam.position.copy(camGoal);
+scene.add(new THREE.HemisphereLight(0xffe6cf,0x6b3a1e,.85));
+const sun=new THREE.DirectionalLight(0xfff0dc,.95);sun.position.set(5,12,7);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,far:35});
+scene.add(sun);
+const glow=new THREE.PointLight(0xffb066,0,14);glow.position.set(0,3,1);scene.add(glow);
+
+const std=(c,r=.55,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,side:THREE.DoubleSide});
+const M=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;return o};
+const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const fade=(o,a)=>o.traverse(m=>{if(m.material){m.material.transparent=true;m.material.opacity=a}});
+
+/* piso de madera */
+{const c=cv(512,512),g=c.getContext('2d');
+ for(let i=0;i<8;i++){g.fillStyle=`hsl(21,${58+Math.random()*10}%,${30+Math.random()*9}%)`;g.fillRect(i*64,0,64,512);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(i*64,0,2,512)}
+ for(let i=0;i<600;i++){g.fillStyle=`rgba(50,15,4,${Math.random()*.13})`;g.fillRect(Math.random()*512,Math.random()*512,1.5,30+Math.random()*90)}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);
+ const f=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({map:t,roughness:.6}));
+ f.rotation.x=-Math.PI/2;f.receiveShadow=true;scene.add(f)}
+
+/* papel de regalo con lunares */
+const dotTex=(()=>{const c=cv(256,256),g=c.getContext('2d');g.fillStyle='#f3a5c0';g.fillRect(0,0,256,256);g.fillStyle='#fff';
+ for(let y=0;y<4;y++)for(let x=0;x<4;x++){g.beginPath();g.arc(x*64+(y%2?32:0)+16,y*64+32,9,0,7);g.fill()}
+ return new THREE.CanvasTexture(c)})();
+
+/* 1) Caja envuelta + cinta + moño */
+const paperG=new THREE.Group();paperG.position.y=1.25;scene.add(paperG);
+paperG.add(M(new THREE.BoxGeometry(3.2,2.5,3.2),new THREE.MeshStandardMaterial({map:dotTex,roughness:.8})));
+const rib=new THREE.Group();paperG.add(rib);
+const red=std(0xd0102a,.3);
+rib.add(M(new THREE.BoxGeometry(3.25,2.55,.45),red),M(new THREE.BoxGeometry(.45,2.55,3.25),red));
+const bow=new THREE.Group();bow.position.y=1.45;rib.add(bow);
+const L=M(new THREE.TorusGeometry(.5,.15,10,28),red,-.55,.35,0);L.rotation.z=.6;
+const R=M(new THREE.TorusGeometry(.5,.15,10,28),red,.55,.35,0);R.rotation.z=-.6;
+bow.add(L,R,M(new THREE.SphereGeometry(.24,16,12),red,0,.1,0));
+
+/* 2) Caja menta + tapa */
+const mintG=new THREE.Group();scene.add(mintG);
+const mint=std(0x9fd8c8,.6);
+mintG.add(M(new THREE.BoxGeometry(3,2,3),mint,0,1,0));
+const tissue=M(new THREE.PlaneGeometry(2.6,2.6),std(0xfde6ee,.9),0,2.01,0);tissue.rotation.x=-Math.PI/2;mintG.add(tissue);
+const lid=M(new THREE.BoxGeometry(3.15,.45,3.15),mint,0,2.225,0);mintG.add(lid);
+
+/* 3) Sobre en forma de flor */
+const envTex=new THREE.CanvasTexture(cv(512,512));
+const drawEnv=()=>{const c=envTex.image,g=c.getContext('2d');g.fillStyle='#fff6e6';g.fillRect(0,0,512,512);
+ g.fillStyle='#c62828';g.textAlign='center';g.font='700 86px "Dancing Script",cursive';g.fillText('Te Amo',256,150);g.fillText('Mi amor',256,440);
+ g.font='60px serif';g.fillText('❤',256,300);envTex.needsUpdate=true};
+(document.fonts?document.fonts.load('700 40px "Dancing Script"'):Promise.resolve()).then(drawEnv);
+const env=new THREE.Group();env.visible=false;scene.add(env);
+env.add(M(new THREE.BoxGeometry(2.4,.04,2.4),std(0xdca75a,.5)));
+const eb=new THREE.Mesh(new THREE.PlaneGeometry(2.3,2.3),new THREE.MeshStandardMaterial({map:envTex}));eb.rotation.x=-Math.PI/2;eb.position.y=.025;env.add(eb);
+const flaps=[];
+{const sh=new THREE.Shape();sh.moveTo(-1.2,0);sh.lineTo(1.2,0);sh.lineTo(0,1.2);
+ for(let k=0;k<4;k++){const side=new THREE.Group();side.rotation.y=k*Math.PI/2;env.add(side);
+  const pv=new THREE.Group();pv.position.set(0,.04+k*.004,1.2);pv.rotation.x=.03;side.add(pv);
+  const t=M(new THREE.ShapeGeometry(sh),std(0xdca75a,.5));t.rotation.x=-Math.PI/2;pv.add(t);flaps.push(pv)}}
+const seal=M(new THREE.SphereGeometry(.24,18,12),std(0xb71c1c,.3),0,.14,0);seal.scale.y=.55;env.add(seal);
+
+/* 4) Cajita roja + pergamino */
+const rb=new THREE.Group();rb.visible=false;scene.add(rb);
+const crim=std(0x9b1030,.55),gold=std(0xd4a63c,.3,.7);
+rb.add(M(new THREE.BoxGeometry(1.4,.7,1.4),crim,0,.35,0),M(new THREE.BoxGeometry(1.46,.07,1.46),gold,0,.7,0));
+const pad=M(new THREE.PlaneGeometry(1.2,1.2),std(0xfff1e4,.9),0,.74,0);pad.rotation.x=-Math.PI/2;rb.add(pad);
+const rlidP=new THREE.Group();rlidP.position.set(0,.73,-.7);rb.add(rlidP);
+rlidP.add(M(new THREE.BoxGeometry(1.46,.28,1.46),crim,0,.14,.7),M(new THREE.BoxGeometry(1.5,.06,1.5),gold,0,.02,.7));
+const scroll=new THREE.Group();scroll.visible=false;scene.add(scroll);
+{const cream=std(0xf7e6c4,.8),cyl=(r,l,m)=>{const o=M(new THREE.CylinderGeometry(r,r,l,24),m);o.rotation.z=Math.PI/2;return o};
+ scroll.add(cyl(.17,1.3,cream),cyl(.2,.06,std(0xe3c88e)),cyl(.2,.2,red));
+ scroll.children[1].position.x=-.62;
+ const e2=cyl(.2,.06,std(0xe3c88e));e2.position.x=.62;scroll.add(e2)}
+
+/* ---------- PARTÍCULAS ---------- */
+const P=[];
+function burst(x,y,z,n,cols,sp=3.2){
+ const g=new THREE.BufferGeometry(),pos=new Float32Array(n*3),col=new Float32Array(n*3),vel=[];
+ for(let i=0;i<n;i++){pos.set([x,y,z],i*3);const c=new THREE.Color(cols[i%cols.length]);col.set([c.r,c.g,c.b],i*3);
+  vel.push(new THREE.Vector3((Math.random()-.5)*sp,Math.random()*sp*1.4+1,(Math.random()-.5)*sp))}
+ g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
+ const pts=new THREE.Points(g,new THREE.PointsMaterial({size:.17,vertexColors:true,transparent:true}));
+ pts.frustumCulled=false;scene.add(pts);P.push({pts,vel,pos,t:0});
+}
+const PINK=[0xffffff,0xf8bbd0,0xf48fb1],FIESTA=[0xff5c8a,0xffd54f,0x4dd0e1,0xba68c8,0xffffff,0x81c784],GOLD=[0xffe082,0xffca28,0xffffff];
+
+/* ---------- ANIMACIÓN ---------- */
+const Q=[];
+const ease=t=>t<.5?2*t*t:-1+(4-2*t)*t;
+const tw=(d,f,done)=>Q.push({d,f,done,t:0});
+const clock=new THREE.Clock();
+function loop(){
+ const dt=Math.min(clock.getDelta(),.05);
+ for(let i=Q.length-1;i>=0;i--){const q=Q[i];q.t+=dt/q.d;const k=Math.min(q.t,1);q.f(ease(k));
+  if(q.t>=1){Q.splice(i,1);q.done&&q.done()}}
+ for(let i=P.length-1;i>=0;i--){const p=P[i];p.t+=dt;
+  for(let j=0;j<p.vel.length;j++){const v=p.vel[j];v.y-=7*dt;
+   p.pos[j*3]+=v.x*dt;p.pos[j*3+1]=Math.max(.04,p.pos[j*3+1]+v.y*dt);p.pos[j*3+2]+=v.z*dt;
+   if(p.pos[j*3+1]<=.04){v.x*=.9;v.z*=.9;v.y=0}}
+  p.pts.geometry.attributes.position.needsUpdate=true;
+  if(p.t>4)p.pts.material.opacity=Math.max(0,1-(p.t-4));
+  if(p.t>5){scene.remove(p.pts);P.splice(i,1)}}
+ cam.position.lerp(camGoal,.04);look.lerp(lookGoal,.04);cam.lookAt(look);
+ renderer.render(scene,cam);requestAnimationFrame(loop);
+}
+loop();
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+
+/* ---------- TEXTOS ---------- */
+function say(t){msg.style.opacity=0;setTimeout(()=>{msg.textContent=t;msg.style.opacity=1},250)}
+function showHint(t){hint.textContent=t;hint.style.opacity=1}
+
+/* ---------- PASOS ---------- */
+let step=0,busy=false;
+const S=[
+ {say:'Esto es para ti.',hint:'Toca el moño',run(){
+   music();say('Primero, el moño…');
+   tw(1.3,e=>{rib.position.y=e*6;rib.rotation.y=e*4;fade(rib,1-e)},()=>{paperG.remove(rib);next()})}},
+ {say:'Ahora rómpelo. Sin miedo.',hint:'Toca el papel',run(){
+   burst(0,1.5,1.6,90,PINK,5);
+   tw(1.1,e=>{paperG.scale.setScalar(1+e*.08);fade(paperG,1-e)},()=>{scene.remove(paperG);next()})}},
+ {say:'Y ahora, la tapa.',hint:'Toca la caja',run(){
+   tw(1.1,e=>{lid.position.set(-5.5*e,2.225+2*Math.sin(e*Math.PI)+e*.6,0);lid.rotation.z=e*.9},()=>{
+     say('¡Sorpresa!');burst(0,2.3,0,140,FIESTA,6);
+     env.visible=true;env.position.set(0,2.1,0);env.scale.setScalar(.3);
+     tw(1,e=>{env.position.y=2.1+e*1.6;env.scale.setScalar(.3+e*.6)},()=>{
+       tw(1.1,e=>{env.position.set(0,3.7-e*3.66,e*1.1);env.scale.setScalar(.9+e*.1);mintG.position.z=-e*9},()=>{
+         scene.remove(mintG);camGoal.set(0,7.6,6.4);lookGoal.set(0,0,1);next()})})})}},
+ {say:'¿Creías que era todo? Tiene un sello…',hint:'Toca el sello',run(){
+   say('Se abrió como una flor.');
+   tw(1.7,e=>{flaps.forEach(p=>p.rotation.x=.03+e*(Math.PI-.03));seal.scale.set(Math.max(.001,1-e*1.3),Math.max(.001,.55*(1-e*1.3)),Math.max(.001,1-e*1.3))},()=>{
+     seal.visible=false;burst(0,.3,1,70,FIESTA,4);say('Algo suena adentro…');
+     rb.visible=true;rb.position.set(0,.06,1);rb.scale.setScalar(.01);glow.intensity=1.4;
+     tw(1.4,e=>rb.scale.setScalar(.01+e*1.29),()=>{burst(0,.9,1,60,GOLD,3);camGoal.set(0,5.2,4.6);lookGoal.set(0,.8,1);next()})})}},
+ {say:'La última. La más pequeña.',hint:'Toca la cajita',run(){
+   tw(.9,e=>rlidP.rotation.x=-1.95*e,()=>{
+     scroll.visible=true;scroll.position.set(0,1,1);scroll.scale.setScalar(.8);
+     burst(0,1.3,1,60,GOLD,3);
+     tw(1.7,e=>{scroll.position.y=1+e*2.7;scroll.scale.setScalar(.8+e*1.5);scroll.rotation.y=e*.5},()=>{
+       msg.style.opacity=0;$('letter').classList.add('on')})})}}
+];
+function next(){step++;busy=false;if(S[step]){say(S[step].say);showHint(S[step].hint)}}
+renderer.domElement.addEventListener('pointerdown',()=>{
+ if(busy||!S[step])return;busy=true;hint.style.opacity=0;S[step].run()});
+say(S[0].say);showHint(S[0].hint);
+</script>
+</body>
+</html>

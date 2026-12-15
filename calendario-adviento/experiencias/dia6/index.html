@@ -1,529 +1,345 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mi Universo Eres Tú</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@300;400&display=swap" rel="stylesheet">
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    body {
-      background: radial-gradient(ellipse at center, #141726 0%, #090a10 100%);
-      color: #fff;
-      font-family: 'Montserrat', sans-serif;
-      height: 100vh;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      user-select: none;
-    }
-
-    /* Fondo de estrellas */
-    #stars {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    /* Encabezado */
-    header {
-      position: absolute;
-      top: 7%;
-      text-align: center;
-      z-index: 2;
-      animation: fadeInDown 1.5s ease forwards;
-    }
-
-    header h1 {
-      font-family: 'Playfair Display', serif;
-      font-size: clamp(1.8rem, 4vw, 2.8rem);
-      font-weight: 400;
-      letter-spacing: 2px;
-      color: #f4e8d8;
-      text-shadow: 0 0 20px rgba(255, 215, 160, 0.35);
-    }
-
-    header p {
-      margin-top: 8px;
-      font-size: clamp(0.75rem, 1.5vw, 0.9rem);
-      color: #a8b0c3;
-      letter-spacing: 1px;
-    }
-
-    /* Contenedor de la constelación */
-    .universe-container {
-      position: relative;
-      width: min(92vw, 720px);
-      height: min(65vh, 460px);
-      z-index: 2;
-      animation: fadeIn 2s ease forwards;
-    }
-
-    svg.connections {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      overflow: visible;
-    }
-
-    .conn-line {
-      stroke: rgba(255, 224, 178, 0.25);
-      stroke-width: 1.5;
-      fill: none;
-    }
-
-    /* Haz de luz animado al hacer clic */
-    .conn-pulse {
-      stroke: #ffd28e;
-      stroke-width: 3.5;
-      stroke-linecap: round;
-      fill: none;
-      filter: drop-shadow(0 0 8px #ffb74d);
-      stroke-dasharray: 400;
-      stroke-dashoffset: 400;
-      opacity: 0;
-    }
-
-    .conn-pulse.animate {
-      animation: travelLight 0.85s cubic-bezier(0.25, 1, 0.5, 1) forwards;
-    }
-
-    @keyframes travelLight {
-      0% {
-        stroke-dashoffset: 400;
-        opacity: 1;
-      }
-      70% {
-        stroke-dashoffset: 0;
-        opacity: 1;
-      }
-      100% {
-        stroke-dashoffset: -400;
-        opacity: 0;
-      }
-    }
-
-    /* Corazón central */
-    .heart-center {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      width: 110px;
-      height: 100px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      animation: heartbeat 2.4s infinite ease-in-out;
-    }
-
-    .heart-center svg {
-      width: 100%;
-      height: 100%;
-      overflow: visible;
-      filter: drop-shadow(0 0 12px rgba(255, 210, 140, 0.55));
-    }
-
-    @keyframes heartbeat {
-      0%, 100% { transform: translate(-50%, -50%) scale(1); }
-      50% { transform: translate(-50%, -50%) scale(1.07); }
-    }
-
-    /* Nodos alrededor */
-    .node {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      width: 54px;
-      height: 54px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1.5px solid rgba(255, 224, 178, 0.45);
-      box-shadow: 0 0 15px rgba(255, 210, 140, 0.15), inset 0 0 10px rgba(255, 210, 140, 0.1);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: all 0.35s ease;
-    }
-
-    .node:hover {
-      transform: translate(-50%, -50%) scale(1.15);
-      border-color: #ffe0b2;
-      box-shadow: 0 0 25px rgba(255, 210, 140, 0.65), inset 0 0 12px rgba(255, 210, 140, 0.35);
-      background: rgba(255, 224, 178, 0.12);
-    }
-
-    .node svg {
-      width: 22px;
-      height: 22px;
-      stroke: #f5dec0;
-      fill: none;
-      stroke-width: 1.6;
-    }
-
-    .node-label {
-      position: absolute;
-      top: -26px;
-      white-space: nowrap;
-      font-size: 0.72rem;
-      color: #f5dec0;
-      letter-spacing: 0.5px;
-      opacity: 0;
-      transform: translateY(4px);
-      transition: all 0.3s ease;
-      pointer-events: none;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
-    }
-
-    .node:hover .node-label {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    /* Posiciones de los 6 nodos */
-    .node[data-id="0"] { left: 16%; top: 20%; } /* Arriba Izquierda */
-    .node[data-id="1"] { left: 10%; top: 50%; } /* Centro Izquierda */
-    .node[data-id="2"] { left: 16%; top: 80%; } /* Abajo Izquierda */
-    .node[data-id="3"] { left: 84%; top: 20%; } /* Arriba Derecha */
-    .node[data-id="4"] { left: 90%; top: 50%; } /* Centro Derecha */
-    .node[data-id="5"] { left: 84%; top: 80%; } /* Abajo Derecha */
-
-    /* Modal Polaroid */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(6, 8, 15, 0.82);
-      backdrop-filter: blur(6px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 10;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.4s ease;
-    }
-
-    .modal-overlay.active {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .polaroid {
-      position: relative;
-      background: #faf8f5;
-      padding: 18px 18px 28px 18px;
-      width: min(86vw, 320px);
-      border-radius: 4px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
-      text-align: center;
-      color: #222;
-      transform: scale(0.85) translateY(15px);
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .modal-overlay.active .polaroid {
-      transform: scale(1) translateY(0);
-    }
-
-    .close-btn {
-      position: absolute;
-      top: -34px;
-      right: 0;
-      background: none;
-      border: none;
-      color: #fff;
-      font-size: 1.6rem;
-      cursor: pointer;
-      opacity: 0.8;
-      transition: opacity 0.2s;
-    }
-
-    .close-btn:hover {
-      opacity: 1;
-    }
-
-    /* Espacio para tu imagen */
-    .photo-frame {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      background: #eae6df;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .photo-frame img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .polaroid-title {
-      margin-top: 18px;
-      font-family: 'Playfair Display', serif;
-      font-size: 1.35rem;
-      color: #1e1e1e;
-    }
-
-    .polaroid-subtitle {
-      margin-top: 6px;
-      font-size: 0.65rem;
-      letter-spacing: 2.5px;
-      text-transform: uppercase;
-      color: #7a756d;
-    }
-
-    .polaroid-heart {
-      margin-top: 12px;
-      color: #c94a4a;
-      font-size: 0.85rem;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    @keyframes fadeInDown {
-      from { opacity: 0; transform: translateY(-15px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Farolillos</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Dancing+Script:wght@700&family=Jost:wght@500&family=Playfair+Display:ital,wght@1,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#0b0820;overflow:hidden;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#cap{position:fixed;top:11%;left:0;right:0;padding:0 24px;text-align:center;white-space:pre-line;font:italic 30px/1.25 'Playfair Display',Georgia,serif;color:#fff3e0;text-shadow:0 2px 14px rgba(0,0,0,.5);opacity:0;transition:opacity .8s;pointer-events:none}
+#cap.on{opacity:1}
+.ib{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,214,150,.35);background:rgba(20,12,40,.4);color:#ffd9a0;display:grid;place-items:center;cursor:pointer;z-index:20}
+#snd{right:58px}#fs{right:12px}
+.ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#msg{position:fixed;left:0;top:0;width:max-content;max-width:min(300px,86vw);padding:12px 18px;text-align:center;border-radius:14px;background:rgba(30,18,50,.55);border:1px solid rgba(255,214,150,.15);backdrop-filter:blur(6px);font:italic 19px/1.35 'Cormorant Garamond',Georgia,serif;color:#fff3e0;opacity:0;transform:translateY(8px);transition:opacity .6s,transform .6s;pointer-events:none}
+#msg.on{opacity:1;transform:none}
+#go{position:fixed;left:50%;bottom:calc(32px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:13px 26px;border:0;border-radius:99px;background:linear-gradient(135deg,#ff9fc8,#f472b6);color:#4a0f2e;box-shadow:0 6px 22px rgba(244,114,182,.45);font:500 12px 'Jost',sans-serif;letter-spacing:.2em;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .8s;z-index:3}
+#go.on{opacity:1;pointer-events:auto}
+#letter{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:4vh 4vw;background:rgba(15,8,30,.7);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .8s}
+#letter.on{opacity:1;pointer-events:auto}
+.paper{width:min(440px,100%);max-height:92dvh;overflow:auto;padding:38px 30px 22px;text-align:center;border-radius:6px;background:radial-gradient(ellipse at 50% 30%,#fffaf0,#f7e6c4 70%,#efd5a6);box-shadow:0 0 80px rgba(255,170,70,.5);font-family:'Cormorant Garamond',Georgia,serif;color:#5b4a3a;transform:scale(.92) translateY(20px);transition:transform .9s}
+#letter.on .paper{transform:none}
+.paper small{display:block;letter-spacing:.35em;font-size:11px;color:#a9825a}
+.paper h2{font:700 44px 'Dancing Script',cursive;color:#8a2f22;margin:4px 0 20px}
+.paper p{font-size:20px;line-height:1.45;text-align:left;margin-bottom:18px;opacity:0;transform:translateY(8px);transition:.9s}
+.sig{font:700 30px 'Dancing Script',cursive;color:#8a2f22;margin:6px 0 14px;opacity:0;transition:.9s}
+#letter.on p,#letter.on .sig{opacity:1;transform:none}
+#letter.on p:nth-of-type(1){transition-delay:.6s}
+#letter.on p:nth-of-type(2){transition-delay:1.6s}
+#letter.on p:nth-of-type(3){transition-delay:2.6s}
+#letter.on .sig{transition-delay:3.6s}
+#back{background:none;border:0;font:500 11px 'Jost',sans-serif;letter-spacing:.25em;color:#8a2f22;cursor:pointer;padding:8px}
+</style>
 </head>
 <body>
+<canvas id="c"></canvas>
+<div id="cap"></div>
+<div id="msg"></div>
+<button id="go">MIRAR AL CIELO</button>
+<button class="ib" id="snd" aria-label="Sonido"></button>
+<button class="ib" id="fs" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+<div id="letter"><div class="paper"><small>PARA</small><h2 id="to"></h2><div id="body"></div><div class="sig" id="sg"></div><button id="back">VOLVER AL CIELO</button></div></div>
+<audio id="song" loop preload="auto"></audio>
 
-  <canvas id="stars"></canvas>
+<script>
+/* ===== PERSONALIZA AQUÍ ===== */
+const CONFIG = {
+  AUDIO_SRC: '../../assets/audio/Sebastián Yatra - No hay nadie más  LETRA.mp3',   // tu canción (misma carpeta que este archivo). Si no existe, suena una melodía suave generada.
+  NAME: 'Mi amor',            // texto que se forma con las partículas y título de la carta
+  SIGN: 'Tu persona favorita',
+  PHRASES: [
+    'Por cómo dices mi nombre.',
+    'Porque contigo el silencio no pesa.',
+    'Por cómo me miras cuando no te das cuenta.',
+    'Porque mi lugar favorito es a tu lado.',
+    'Por las veces que te quedaste.'
+  ],
+  LETTER: [
+    'Dicen que cada farol que sube al cielo lleva un deseo. Yo solo tenía uno, así que tuve que repetirlo mil veces.',
+    'Todos dicen lo mismo: que te quedes, que sigamos, que nunca se me pase esto que siento cuando llegas.',
+    'Si alguna vez dudas de lo que significas para mí, mira hacia arriba.'
+  ]
+};
 
-  <header>
-    <h1>Mi Universo Eres Tú</h1>
-    <p>Mi mente y mi corazón conectándote a ti</p>
-  </header>
+const $ = id => document.getElementById(id), R = Math.random;
+const cv = $('c'), x = cv.getContext('2d');
+let W, H, D, HZ, U, bg;
+let st = 'hold', heat = 0, down = false, hid = 0, rdy = 0, crowd = false, fade = false, acc = 0, T = 0, last = performance.now();
+const first = { x: 0, y: 0, v: 0, on: true, rise: false };
+const L = [], P = [];
+let fin = null, pi = 0, mt, ct, ripples = [];
 
-  <div class="universe-container" id="universe">
-    <!-- Líneas de conexión -->
-    <svg class="connections" viewBox="0 0 720 460" preserveAspectRatio="none">
-      <!-- Líneas base -->
-      <line class="conn-line" x1="360" y1="230" x2="115" y2="92" />
-      <line class="conn-line" x1="360" y1="230" x2="72"  y2="230" />
-      <line class="conn-line" x1="360" y1="230" x2="115" y2="368" />
-      <line class="conn-line" x1="360" y1="230" x2="605" y2="92" />
-      <line class="conn-line" x1="360" y1="230" x2="648" y2="230" />
-      <line class="conn-line" x1="360" y1="230" x2="605" y2="368" />
+/* ===== MÚSICA (empieza al primer toque y nunca se detiene) ===== */
+const au = $('song');
+let ac, mg, started = false, synthOn = false, muted = false;
+const ICON_ON = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 010 7M19 6a9 9 0 010 12"/></svg>';
+const ICON_OFF = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM17 9l5 6M22 9l-5 6"/></svg>';
+$('snd').innerHTML = ICON_ON;
 
-      <!-- Pulsos de luz -->
-      <line class="conn-pulse" id="pulse-0" x1="360" y1="230" x2="115" y2="92" />
-      <line class="conn-pulse" id="pulse-1" x1="360" y1="230" x2="72"  y2="230" />
-      <line class="conn-pulse" id="pulse-2" x1="360" y1="230" x2="115" y2="368" />
-      <line class="conn-pulse" id="pulse-3" x1="360" y1="230" x2="605" y2="92" />
-      <line class="conn-pulse" id="pulse-4" x1="360" y1="230" x2="648" y2="230" />
-      <line class="conn-pulse" id="pulse-5" x1="360" y1="230" x2="605" y2="368" />
-    </svg>
+function startMusic() {
+  if (started) return;
+  started = true;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  try { ac = new AC(); ac.resume(); mg = ac.createGain(); mg.connect(ac.destination); } catch (e) {}
+  if (CONFIG.AUDIO_SRC) {
+    au.addEventListener('error', synth, { once: true });
+    au.src = CONFIG.AUDIO_SRC; au.volume = .85;
+    au.play().catch(synth);
+  } else synth();
+}
+function synth() { // melodía de respaldo si no hay archivo de audio
+  if (synthOn || !ac) return;
+  synthOn = true;
+  const dl = ac.createDelay(), fb = ac.createGain();
+  dl.delayTime.value = .38; fb.gain.value = .4;
+  dl.connect(fb); fb.connect(dl); dl.connect(mg);
+  const prog = [[0, 7, 11, 16], [-5, 2, 7, 11], [-3, 4, 7, 12], [-7, 0, 4, 9]], pat = [0, 1, 2, 3, 2, 1, 3, 2];
+  let n = ac.currentTime + .1, i = 0;
+  const note = (s, t, d, v) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'triangle'; o.frequency.value = 261.63 * 2 ** (s / 12);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .03);
+    g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(mg); g.connect(dl); o.start(t); o.stop(t + d + .05);
+  };
+  setInterval(() => {
+    while (n < ac.currentTime + 1) {
+      const c = prog[(i >> 3) % 4], k = i % 8;
+      note(c[pat[k]], n, 1.6, .12);
+      if (k === 0) note(c[0] - 12, n, 3.8, .09);
+      n += .5; i++;
+    }
+  }, 200);
+}
+$('snd').onclick = () => {
+  muted = !muted; au.muted = muted;
+  if (mg) mg.gain.value = muted ? 0 : 1;
+  $('snd').innerHTML = muted ? ICON_OFF : ICON_ON;
+};
+$('fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac) ac.resume(); });
 
-    <!-- Corazón central -->
-    <div class="heart-center">
-      <svg viewBox="0 0 100 90">
-        <path d="M50 82 C20 62, 5 42, 5 25 A22 22 0 0 1 50 18 A22 22 0 0 1 95 25 C95 42, 80 62, 50 82 Z"
-              fill="rgba(255, 224, 178, 0.08)" stroke="#f5dec0" stroke-width="1.8" />
-        <path d="M50 72 C26 55, 14 39, 14 26 A16 16 0 0 1 50 21 A16 16 0 0 1 86 26 C86 39, 74 55, 50 72 Z"
-              fill="none" stroke="rgba(255, 224, 178, 0.45)" stroke-width="1" />
-        <!-- Puntos brillantes en el corazón -->
-        <circle cx="50" cy="18" r="2.5" fill="#fff" />
-        <circle cx="24" cy="12" r="2" fill="#ffe0b2" />
-        <circle cx="76" cy="12" r="2" fill="#ffe0b2" />
-        <circle cx="8"  cy="32" r="2" fill="#ffe0b2" />
-        <circle cx="92" cy="32" r="2" fill="#ffe0b2" />
-        <circle cx="50" cy="82" r="2.5" fill="#fff" />
-      </svg>
-    </div>
+/* ===== FONDO ===== */
+function size() {
+  D = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  cv.width = W * D; cv.height = H * D; HZ = H * .6; U = Math.max(.8, Math.min(1.5, W / 420));
+  first.x = W / 2; if (!first.rise) first.y = H * .47;
+  bg = document.createElement('canvas'); bg.width = W * D; bg.height = H * D;
+  const g = bg.getContext('2d'); g.scale(D, D);
+  let s = g.createLinearGradient(0, 0, 0, HZ);
+  s.addColorStop(0, '#0c0a2e'); s.addColorStop(.45, '#2a1655'); s.addColorStop(.8, '#8a2f7a'); s.addColorStop(1, '#f0884a');
+  g.fillStyle = s; g.fillRect(0, 0, W, HZ);
+  let gl = g.createRadialGradient(W / 2, HZ, 0, W / 2, HZ, W * .7);
+  gl.addColorStop(0, 'rgba(255,170,90,.5)'); gl.addColorStop(1, 'rgba(255,170,90,0)');
+  g.fillStyle = gl; g.fillRect(0, HZ - W * .7, W, W * .7);
+  g.fillStyle = '#fff';
+  for (let i = 0; i < 110; i++) { g.globalAlpha = R() * .6 + .2; g.beginPath(); g.arc(R() * W, R() * HZ * .75, R() * 1 + .3, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+  const mt = (amp, col, f) => {
+    g.fillStyle = col; g.beginPath(); g.moveTo(0, HZ + 2);
+    for (let i = 0; i <= W; i += 6) g.lineTo(i, HZ - amp * (Math.sin(i * f + 1) * .5 + Math.sin(i * f * 2.3 + 4) * .3 + .8));
+    g.lineTo(W, HZ + 2); g.fill();
+  };
+  mt(40, '#5a2a6e', .008); mt(26, '#2a1448', .013); mt(10, '#150b2b', .02);
+  let w = g.createLinearGradient(0, HZ, 0, H);
+  w.addColorStop(0, '#b0527f'); w.addColorStop(.1, '#7a3478'); w.addColorStop(.35, '#3c1b5e'); w.addColorStop(1, '#0b0720');
+  g.fillStyle = w; g.fillRect(0, HZ + 3, W, H - HZ);
+  g.save(); g.beginPath(); g.rect(0, HZ + 3, W, H - HZ); g.clip(); g.translate(W / 2, HZ); g.scale(1, .45);
+  let wg = g.createRadialGradient(0, 0, 0, 0, 0, W * .6); wg.addColorStop(0, 'rgba(255,150,110,.35)'); wg.addColorStop(1, 'rgba(255,150,110,0)');
+  g.fillStyle = wg; g.fillRect(-W, 0, W * 2, H); g.restore();
+  // bote con la pareja (personas ~4x) y su reflejo en el agua
+  const bx = W / 2, by = H * .86, u = Math.min(W / 500, H / 1000, 1), bu = u * 2.2, pk = u * 4, yb = by - 12 * u, wl = by + 15 * bu;
+  const boat = c => {
+    const e = (a, b, rx, ry) => { c.beginPath(); c.ellipse(a, b, rx, ry, 0, 0, 7); c.fill(); };
+    c.fillStyle = '#070413';
+    c.beginPath(); c.moveTo(bx - 95 * bu, by - 8 * bu); c.quadraticCurveTo(bx, by + 38 * bu, bx + 95 * bu, by - 8 * bu);
+    c.quadraticCurveTo(bx, by + 2 * bu, bx - 95 * bu, by - 8 * bu); c.fill();
+    e(bx - 8 * pk, yb - 20 * pk, 15 * pk, 20 * pk); e(bx + 10 * pk, yb - 18 * pk, 14 * pk, 18 * pk);
+    e(bx - 6 * pk, yb - 48 * pk, 10 * pk, 10 * pk); e(bx + 10 * pk, yb - 44 * pk, 9 * pk, 9 * pk);
+  };
+  // sombra de contacto bajo el casco
+  g.save(); g.translate(bx, wl + 2 * u); g.scale(1, .14);
+  let sh = g.createRadialGradient(0, 0, 0, 0, 0, 125 * bu); sh.addColorStop(0, 'rgba(4,2,12,.75)'); sh.addColorStop(1, 'rgba(4,2,12,0)');
+  g.fillStyle = sh; g.beginPath(); g.arc(0, 0, 125 * bu, 0, 7); g.fill(); g.restore();
+  // reflejo ondulado: silueta en un lienzo aparte, copiada en franjas invertidas que se desvanecen
+  const t = document.createElement('canvas'); t.width = W; t.height = H;
+  boat(t.getContext('2d'));
+  const rh = Math.min(200 * u, H - wl);
+  for (let dy = 0; dy < rh; dy += 2) {
+    g.globalAlpha = .6 * (1 - dy / rh) ** 1.4;
+    g.drawImage(t, 0, wl - dy - 2, W, 2, Math.sin(dy * .3) * (1.5 + dy * .05), wl + dy, W, 2);
+  }
+  g.globalAlpha = 1;
+  boat(g);
+  // destellos del agua (se animan en draw)
+  ripples = Array.from({ length: 70 }, () => { const y = HZ + 6 + R() * R() * (H - HZ); return { x: R() * W, y, w: 10 + R() * 70 * (1 + (y - HZ) / H), ph: R() * 6 }; });
+}
 
-    <!-- Nodo 0: Arriba Izquierda -->
-    <div class="node" data-id="0">
-      <span class="node-label">El Comienzo</span>
-      <svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
-    </div>
+/* ===== FAROLES ===== */
+const spr = document.createElement('canvas'); spr.width = 64; spr.height = 96;
+(function () {
+  const g = spr.getContext('2d');
+  let h = g.createRadialGradient(32, 48, 2, 32, 48, 32);
+  h.addColorStop(0, 'rgba(255,190,90,.55)'); h.addColorStop(1, 'rgba(255,150,50,0)');
+  g.fillStyle = h; g.fillRect(0, 0, 64, 96);
+  let b = g.createLinearGradient(0, 28, 0, 66);
+  b.addColorStop(0, '#ffe2a0'); b.addColorStop(.5, '#ffa238'); b.addColorStop(1, '#e0561c');
+  g.fillStyle = b; g.beginPath(); g.moveTo(22, 28); g.lineTo(42, 28); g.lineTo(46, 64); g.quadraticCurveTo(32, 70, 18, 64); g.closePath(); g.fill();
+  g.fillStyle = '#fff6d0'; g.fillRect(24, 26, 16, 4);
+})();
+function lan(px, py, s, a, hv = 1) {
+  if (hv < 1) {
+    x.save(); x.translate(px, py); x.scale(s, s); x.globalAlpha = a * (1 - hv) * .9; x.fillStyle = '#4a1d26';
+    x.beginPath(); x.moveTo(-10, -20); x.lineTo(10, -20); x.lineTo(14, 16); x.quadraticCurveTo(0, 22, -14, 16); x.fill(); x.restore();
+  }
+  x.globalAlpha = a * hv; x.drawImage(spr, px - 32 * s, py - 48 * s, 64 * s, 96 * s); x.globalAlpha = 1;
+}
+function refl(px, py, s, a) {
+  const ry = HZ + (HZ - py) * 1.5;
+  if (py > HZ || ry > H + 20) return;
+  x.save(); x.translate(px + Math.sin(T * 2 + py * .05) * 3, ry); x.scale(s, -s * .9);
+  x.globalAlpha = a * .28; x.drawImage(spr, -32, -48); x.restore(); x.globalAlpha = 1;
+}
+function spawn() { const d = R(); L.push({ x: R() * W, y: HZ - R() * H * .5, d, s: .18 + d * .6, v: .15 + d * .5, ph: R() * 6, a: 0, f: 1 }); }
 
-    <!-- Nodo 1: Centro Izquierda -->
-    <div class="node" data-id="1">
-      <span class="node-label">Momento mágico</span>
-      <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-    </div>
+/* ===== TEXTO / PUNTOS ===== */
+function say(t) {
+  const c = $('cap'); clearTimeout(ct); c.classList.remove('on');
+  if (!t) return;
+  ct = setTimeout(() => { c.textContent = t; c.classList.add('on'); }, 650);
+}
+function heartPts(n) {
+  const o = [], sc = Math.min(W * .82, H * .5) / 34, cx = W / 2, cy = H * .37;
+  for (let i = 0; i < n; i++) {
+    const t = R() * 6.2832, k = 1 - R() * R() * .1;
+    const hx = 16 * Math.sin(t) ** 3, hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    o.push([cx + hx * sc * k, cy - (hy + 2.5) * sc * k]);
+  }
+  return o;
+}
+function textPts(txt, n) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = W; c.height = H * .3 | 0;
+  let fs = 150; g.font = `700 ${fs}px "Dancing Script",cursive`;
+  while (g.measureText(txt).width > W * .88 && fs > 20) { fs -= 4; g.font = `700 ${fs}px "Dancing Script",cursive`; }
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, W / 2, c.height / 2);
+  const d = g.getImageData(0, 0, c.width, c.height).data, pts = [], oy = H * .3 - c.height / 2;
+  for (let yy = 0; yy < c.height; yy += 2) for (let xx = 0; xx < c.width; xx += 2) if (d[(yy * c.width + xx) * 4 + 3] > 128) pts.push([xx, yy + oy]);
+  for (let i = pts.length - 1; i > 0; i--) { const j = R() * (i + 1) | 0; [pts[i], pts[j]] = [pts[j], pts[i]]; }
+  return Array.from({ length: n }, (_, i) => { const p = pts[i % pts.length] || [W / 2, H * .3]; return [p[0] + R() * 2 - 1, p[1] + R() * 2 - 1]; });
+}
 
-    <!-- Nodo 2: Abajo Izquierda -->
-    <div class="node" data-id="2">
-      <span class="node-label">Nuestra Aventura</span>
-      <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-    </div>
-
-    <!-- Nodo 3: Arriba Derecha -->
-    <div class="node" data-id="3">
-      <span class="node-label">Tus gestos</span>
-      <svg viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
-    </div>
-
-    <!-- Nodo 4: Centro Derecha -->
-    <div class="node" data-id="4">
-      <span class="node-label">Tu Felicidad</span>
-      <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-    </div>
-
-    <!-- Nodo 5: Abajo Derecha -->
-    <div class="node" data-id="5">
-      <span class="node-label">Nuestros Sueños</span>
-      <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-    </div>
-  </div>
-
-  <!-- Tarjeta Polaroid Emergente -->
-  <div class="modal-overlay" id="modal">
-    <div class="polaroid">
-      <button class="close-btn" id="closeModal">&times;</button>
-      <div class="photo-frame">
-        <img id="modalImg" src="" alt="Recuerdo" />
-      </div>
-      <h2 class="polaroid-title" id="modalTitle">Título</h2>
-      <p class="polaroid-subtitle" id="modalSubtitle">Subtítulo</p>
-      <div class="polaroid-heart">♥</div>
-    </div>
-  </div>
-
-  <!-- Reproductor de audio oculto -->
-  <audio id="bgMusic"></audio>
-
-  <script>
-    /* =====================================================================
-       CONFIGURA AQUÍ TUS FOTOS, TEXTOS Y CANCIONES PARA CADA CUADRO (0 al 5)
-       ===================================================================== */
-    const recuerdos = [
-      {
-        titulo: "El Comienzo",
-        subtitulo: "NUESTRO PRIMER CAFÉ",
-        imagen: "foto1.jpg",       // <-- Pon aquí la ruta o URL de tu imagen 1
-        cancion: "cancion1.mp3"    // <-- Pon aquí la ruta o URL de tu canción 1
-      },
-      {
-        titulo: "Bajo las Estrellas",
-        subtitulo: "NOCHE INOLVIDABLE",
-        imagen: "foto2.jpg",       // <-- Imagen 2
-        cancion: "cancion2.mp3"    // <-- Canción 2
-      },
-      {
-        titulo: "Nuestra Aventura",
-        subtitulo: "DESCUBRIENDO EL MUNDO",
-        imagen: "foto3.jpg",       // <-- Imagen 3
-        cancion: "cancion3.mp3"    // <-- Canción 3
-      },
-      {
-        titulo: "Detalles",
-        subtitulo: "TU DULCE COMPANIA",
-        imagen: "foto4.jpg",       // <-- Imagen 4
-        cancion: "cancion4.mp3"    // <-- Canción 4
-      },
-      {
-        titulo: "Tu Sonrisa",
-        subtitulo: "MI FOTOS FAVORITAS",
-        imagen: "foto5.jpg",       // <-- Imagen 5
-        cancion: "cancion5.mp3"    // <-- Canción 5
-      },
-      {
-        titulo: "Por Siempre",
-        subtitulo: "NUESTRA HISTORIA CONTINÚA",
-        imagen: "foto6.jpg",       // <-- Imagen 6
-        cancion: "cancion6.mp3"    // <-- Canción 6
-      }
-    ];
-
-    /* Lógica de interacción y música */
-    const nodes = document.querySelectorAll('.node');
-    const modal = document.getElementById('modal');
-    const closeModal = document.getElementById('closeModal');
-    const modalImg = document.getElementById('modalImg');
-    const modalTitle = document.getElementById('modalTitle');
-    const modalSubtitle = document.getElementById('modalSubtitle');
-    const audioPlayer = document.getElementById('bgMusic');
-
-    nodes.forEach(node => {
-      node.addEventListener('click', () => {
-        const id = node.getAttribute('data-id');
-        const data = recuerdos[id];
-
-        // 1. Reproducir la canción del cuadro seleccionado
-        if (data.cancion) {
-          audioPlayer.src = data.cancion;
-          audioPlayer.currentTime = 0;
-          audioPlayer.play().catch(err => console.log("Error al reproducir audio:", err));
-        }
-
-        // 2. Animar el haz de luz hacia el nodo
-        const pulse = document.getElementById(`pulse-${id}`);
-        pulse.classList.remove('animate');
-        void pulse.offsetWidth; // Reinicia animación
-        pulse.classList.add('animate');
-
-        // 3. Abrir la tarjeta Polaroid tras el viaje de la luz
-        setTimeout(() => {
-          modalImg.src = data.imagen;
-          modalTitle.textContent = data.titulo;
-          modalSubtitle.textContent = data.subtitulo;
-          modal.classList.add('active');
-        }, 550);
-      });
+/* ===== FLUJO ===== */
+function launch() {
+  st = 'rise'; first.rise = true; first.v = 8; say('Esta luz es por ti.');
+  setTimeout(() => { say('Y estas también.'); crowd = true; }, 3200);
+  setTimeout(() => { say('Toca un farol'); $('go').classList.add('on'); st = 'sky'; }, 9500);
+}
+function tap(px, py) {
+  let b = null, bd = 1e9;
+  for (const l of L) { const d = Math.hypot(px - l.x, py - l.y); if (d < 28 * l.s * U + 16 && d < bd) { bd = d; b = l; } }
+  if (b) b.f = 1.8; // si se toca un farol, brilla; si no, la frase sale igual en ese punto
+  const m = $('msg'); m.textContent = CONFIG.PHRASES[pi++ % CONFIG.PHRASES.length];
+  const w = m.offsetWidth, h = m.offsetHeight;
+  let ty = py - h - 22; if (ty < 8) ty = py + 22; // encima del dedo; si no cabe, debajo
+  m.style.left = Math.max(8, Math.min(W - w - 8, px - w / 2)) + 'px';
+  m.style.top = Math.max(8, Math.min(H - h - 8, ty)) + 'px';
+  m.classList.add('on');
+  clearTimeout(mt); mt = setTimeout(() => m.classList.remove('on'), 4200);
+}
+$('go').onclick = () => {
+  $('go').classList.remove('on'); $('msg').classList.remove('on'); say('');
+  st = 'heart'; fade = true;
+  const n = W < 500 ? 1700 : 2400, hp = heartPts(n);
+  for (let i = 0; i < n; i++) {
+    const l = L.length ? L[i % L.length] : { x: R() * W, y: R() * HZ };
+    P.push({ x: l.x, y: l.y, tx: hp[i][0], ty: hp[i][1], e: .8 + R() * 1.6, r: .8 + R() * 1.2, ph: R() * 6 });
+  }
+  setTimeout(() => {
+    st = 'name';
+    (document.fonts ? document.fonts.load('700 80px "Dancing Script"') : Promise.resolve()).catch(() => {}).then(() => {
+      const np = textPts(CONFIG.NAME, P.length);
+      P.forEach((p, i) => { p.tx = np[i][0]; p.ty = np[i][1]; p.e = 1 + R() * 2.2; });
     });
+  }, 6000);
+  setTimeout(() => { fin = { x: W / 2, y: H * .82, ty: H * .55, a: 0 }; setTimeout(() => say('Toca el farol'), 3000); }, 10500);
+};
+function openLetter() { $('letter').classList.add('on'); }
+// Al cerrar la carta la música NO se toca: sigue sonando.
+$('back').onclick = () => $('letter').classList.remove('on');
+$('to').textContent = CONFIG.NAME;
+$('body').innerHTML = CONFIG.LETTER.map(t => `<p>${t}</p>`).join('');
+$('sg').textContent = CONFIG.SIGN;
 
-    // Cerrar tarjeta y pausar música
-    function cerrarTarjeta() {
-      modal.classList.remove('active');
-      audioPlayer.pause();
+cv.addEventListener('pointerdown', e => {
+  startMusic(); // el primer toque (el del primer farol) arranca la canción
+  if (st === 'hold') { down = true; return; }
+  if (st === 'sky') tap(e.clientX, e.clientY);
+  if (st === 'name' && fin && Math.hypot(e.clientX - fin.x, e.clientY - fin.y) < 60) openLetter();
+});
+const up = () => { if (down) { down = false; if (st === 'hold' && heat >= .98) launch(); } };
+addEventListener('pointerup', up); addEventListener('pointercancel', up);
+
+/* ===== BUCLE ===== */
+const cols = ['#ffd27a', '#ffc46a', '#ffe0a0', '#ffb85c', '#ffd890', '#ffcf80', '#ffe6b0', '#ffbf66'];
+function draw(dt) {
+  x.setTransform(D, 0, 0, D, 0, 0); x.globalCompositeOperation = 'source-over'; x.drawImage(bg, 0, 0, W, H);
+  x.fillStyle = '#ffb4d0';
+  for (const r of ripples) { x.globalAlpha = Math.max(0, .05 + .07 * Math.sin(T * 1.3 + r.ph)); x.fillRect(r.x + Math.sin(T * .5 + r.ph) * 6, r.y, r.w, 1.2); }
+  x.globalAlpha = 1;
+  if (st === 'hold') {
+    heat = down ? Math.min(1, heat + dt * .7) : Math.max(0, heat - dt * .6);
+    if (down && heat > .05 && !hid) { hid = 1; say(''); }
+    if (heat >= 1 && !rdy) { rdy = 1; say('Ahora, suéltalo'); }
+    if (!down && heat <= 0 && hid) { hid = 0; rdy = 0; say('Mantén pulsado\npara encenderlo'); }
+  }
+  if (crowd && !fade && L.length < (W < 500 ? 110 : 170)) { acc += dt; while (acc > .04) { acc -= .04; spawn(); } }
+  for (let i = L.length - 1; i >= 0; i--) {
+    const l = L[i];
+    l.y -= l.v * 60 * dt; l.x += Math.sin(T * .6 + l.ph) * .15;
+    if (fade) { l.a -= dt * .7; if (l.a <= 0) { L.splice(i, 1); continue; } }
+    else if (l.a < 1) l.a = Math.min(1, l.a + dt * .8);
+    if (l.y < -40 && !fade) { l.y = HZ - R() * 20; l.x = R() * W; l.a = 0; }
+    l.f = Math.max(1, l.f - dt * 2);
+    const s = l.s * U * l.f, a = l.a * (.85 + .15 * Math.sin(T * 5 + l.ph));
+    lan(l.x, l.y, s, a); refl(l.x, l.y, s, l.a);
+  }
+  if (first.on) {
+    if (first.rise) { first.v = Math.min(70, first.v + dt * 25); first.y -= first.v * dt; }
+    const s = U * (.7 + 1.3 * Math.max(0, Math.min(1, first.y / (H * .47))));
+    const hv = first.rise ? 1 : heat, a = .9 + .1 * Math.sin(T * 6);
+    lan(first.x, first.y, s, a, hv); refl(first.x, first.y, s, hv);
+    if (first.y < -80) first.on = false;
+  }
+  if (P.length) {
+    x.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i], f = 1 - Math.exp(-dt * p.e);
+      p.x += (p.tx - p.x) * f; p.y += (p.ty - p.y) * f;
+      const a = .55 + .45 * Math.sin(T * 3 + p.ph);
+      x.fillStyle = cols[i & 7]; x.globalAlpha = a;
+      x.fillRect(p.x + Math.sin(T * 2 + p.ph) * .6 - p.r, p.y + Math.cos(T * 2.3 + p.ph) * .6 - p.r, p.r * 2, p.r * 2);
+      const ry = HZ + (HZ - p.y) * 1.3;
+      if ((i & 1) && p.y < HZ && ry < H) { x.globalAlpha = a * .22; x.fillRect(p.x + Math.sin(T * 3 + ry * .08) * 5, ry, p.r * 2.4, p.r * .9); }
     }
-
-    closeModal.addEventListener('click', cerrarTarjeta);
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) cerrarTarjeta();
-    });
-
-    /* Fondo de estrellas animadas */
-    const canvas = document.getElementById('stars');
-    const ctx = canvas.getContext('2d');
-    let stars = [];
-
-    function initStars() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      stars = Array.from({ length: 120 }, () => ({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        r: Math.random() * 1.5 + 0.3,
-        alpha: Math.random(),
-        speed: Math.random() * 0.015 + 0.005
-      }));
-    }
-
-    function drawStars() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      stars.forEach(s => {
-        s.alpha += s.speed;
-        const opacity = Math.abs(Math.sin(s.alpha));
-        ctx.fillStyle = `rgba(255, 240, 220, ${opacity})`;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
-      requestAnimationFrame(drawStars);
-    }
-
-    window.addEventListener('resize', initStars);
-    initStars();
-    drawStars();
-  </script>
+    x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  }
+  if (fin) {
+    fin.y += (fin.ty - fin.y) * (1 - Math.exp(-dt * .9)); fin.a = Math.min(1, fin.a + dt * .6);
+    const by = fin.y + Math.sin(T * 1.5) * 4, s = U * 1.4 * (1 + .06 * Math.sin(T * 3));
+    lan(fin.x, by, s, fin.a * (.9 + .1 * Math.sin(T * 6))); refl(fin.x, by, s, fin.a);
+  }
+}
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1e3); last = now; T += dt;
+  draw(dt); requestAnimationFrame(frame);
+}
+addEventListener('resize', size);
+size();
+say('Mantén pulsado\npara encenderlo');
+requestAnimationFrame(frame);
+</script>
 </body>
 </html>

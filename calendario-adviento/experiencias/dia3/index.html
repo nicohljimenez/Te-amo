@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz para parejas</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-pastel-1: #fff0f5;
+      --bg-pastel-2: #ffe2ec;
+      --bg-pastel-3: #ffd4e3;
+      --card-bg: rgba(255, 250, 252, 0.92);
+      --rose-main: #e86f96;
+      --rose-dark: #c4456f;
+      --rose-soft: #f7b8cd;
+      --rose-border: #f3c1d3;
+      --text-main: #5c3242;
+      --text-soft: #8c5a6c;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: "Quicksand", sans-serif;
+      color: var(--text-main);
+      background: linear-gradient(135deg, var(--bg-pastel-1) 0%, var(--bg-pastel-2) 50%, var(--bg-pastel-3) 100%);
+      overflow-x: hidden;
+    }
+
+    /* Decoración sutil de corazones flotantes de fondo */
+    .bg-hearts {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .bg-hearts span {
+      position: absolute;
+      color: rgba(232, 111, 150, 0.14);
+      font-size: 1.5rem;
+      animation: floatUp 14s linear infinite;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(105vh) scale(0.8); opacity: 0; }
+      20% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { transform: translateY(-10vh) scale(1.2); opacity: 0; }
+    }
+
+    .contenedor {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .tarjeta {
+      width: 100%;
+      max-width: 640px;
+      background: var(--card-bg);
+      border: 2px solid var(--rose-border);
+      border-radius: 28px;
+      padding: 36px 28px;
+      box-shadow: 0 20px 50px rgba(206, 98, 134, 0.16);
+      backdrop-filter: blur(8px);
+      text-align: center;
+      animation: aparecer 0.45s ease;
+    }
+
+    .tarjeta.resultados-card {
+      max-width: 920px;
+      text-align: left;
+    }
+
+    @keyframes aparecer {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .oculto {
+      display: none !important;
+    }
+
+    /* Pantalla inicial */
+    .titulo-principal {
+      font-family: "Dancing Script", cursive;
+      font-size: clamp(2.8rem, 7vw, 4.1rem);
+      color: var(--rose-dark);
+      margin-bottom: 12px;
+      line-height: 1.1;
+    }
+
+    .subtitulo-inicio {
+      font-size: 1.05rem;
+      color: var(--text-soft);
+      margin-bottom: 30px;
+      line-height: 1.5;
+    }
+
+    .btn-empezar {
+      border: none;
+      border-radius: 999px;
+      padding: 15px 42px;
+      font-family: "Quicksand", sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #f084a7, #d95580);
+      box-shadow: 0 10px 24px rgba(217, 85, 128, 0.32);
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-empezar:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 14px 28px rgba(217, 85, 128, 0.4);
+    }
+
+    .btn-empezar:active {
+      transform: scale(0.98);
+    }
+
+    /* Encabezado de progreso en preguntas */
+    .progreso-wrap {
+      margin-bottom: 22px;
+    }
+
+    .progreso-texto {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--rose-dark);
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .barra-fondo {
+      width: 100%;
+      height: 9px;
+      background: #fbe1ea;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .barra-relleno {
+      height: 100%;
+      width: 3.33%;
+      background: linear-gradient(90deg, #f497b6, #dc5883);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .pregunta-texto {
+      font-family: "Cormorant Garamond", serif;
+      font-size: clamp(1.55rem, 4vw, 2.05rem);
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.32;
+      margin-bottom: 22px;
+    }
+
+    .campo-respuesta {
+      width: 100%;
+      min-height: 130px;
+      resize: vertical;
+      border-radius: 18px;
+      border: 2px solid var(--rose-border);
+      background: #fff8fa;
+      padding: 16px 18px;
+      font-family: "Quicksand", sans-serif;
+      font-size: 1.05rem;
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .campo-respuesta::placeholder {
+      color: #be95a4;
+    }
+
+    .campo-respuesta:focus {
+      border-color: var(--rose-main);
+      box-shadow: 0 0 0 4px rgba(232, 111, 150, 0.16);
+    }
+
+    .aviso-vacio {
+      min-height: 22px;
+      margin-top: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #c93b6b;
+    }
+
+    /* Botón en forma de corazón con (listo) adentro */
+    .corazon-btn-wrap {
+      margin-top: 14px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .btn-corazon {
+      position: relative;
+      width: 118px;
+      height: 106px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.2s ease;
+      filter: drop-shadow(0 10px 18px rgba(217, 85, 128, 0.34));
+    }
+
+    .btn-corazon:hover {
+      transform: scale(1.08);
+    }
+
+    .btn-corazon:active {
+      transform: scale(0.95);
+    }
+
+    .btn-corazon svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .btn-corazon span {
+      position: relative;
+      z-index: 2;
+      color: #ffffff;
+      font-family: "Quicksand", sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-top: -8px;
+      letter-spacing: 0.02em;
+    }
+
+    /* Pantalla de resultados comparativos */
+    .titulo-resultados {
+      font-family: "Dancing Script", cursive;
+      font-size: clamp(2.4rem, 6vw, 3.4rem);
+      color: var(--rose-dark);
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .subtitulo-resultados {
+      text-align: center;
+      color: var(--text-soft);
+      font-size: 1rem;
+      margin-bottom: 26px;
+    }
+
+    .lista-comparacion {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .item-comparacion {
+      background: #fff7fa;
+      border: 1.5px solid var(--rose-border);
+      border-radius: 20px;
+      padding: 18px 20px;
+    }
+
+    .item-pregunta {
+      font-family: "Cormorant Garamond", serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--rose-dark);
+      margin-bottom: 12px;
+    }
+
+    .columnas-respuestas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .columnas-respuestas {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .caja-persona {
+      background: #ffffff;
+      border: 1px solid #f5d3df;
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .etiqueta-persona {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #fff;
+      background: var(--rose-main);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .etiqueta-persona.ella {
+      background: #c95b82;
+    }
+
+    .texto-respuesta {
+      font-size: 0.98rem;
+      line-height: 1.5;
+      color: var(--text-main);
+      white-space: pre-wrap;
+    }
+
+    .cierre-te-amo {
+      margin-top: 34px;
+      padding-top: 22px;
+      border-top: 1.5px dashed var(--rose-border);
+      text-align: center;
+      font-family: "Dancing Script", cursive;
+      font-size: clamp(2.8rem, 7vw, 4rem);
+      font-weight: 700;
+      color: var(--rose-dark);
+      text-shadow: 0 4px 16px rgba(232, 111, 150, 0.25);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-hearts" aria-hidden="true">
+    <span style="left: 8%; animation-delay: 0s;">♥</span>
+    <span style="left: 22%; animation-delay: 3s;">♥</span>
+    <span style="left: 38%; animation-delay: 6s;">♥</span>
+    <span style="left: 55%; animation-delay: 1.5s;">♥</span>
+    <span style="left: 72%; animation-delay: 4.5s;">♥</span>
+    <span style="left: 88%; animation-delay: 7s;">♥</span>
+  </div>
+
+  <main class="contenedor">
+    <!-- 1. VENTANA INICIAL -->
+    <section class="tarjeta" id="pantallaInicio">
+      <h1 class="titulo-principal">Quiz para parejas</h1>
+      <p class="subtitulo-inicio">30 preguntas para responder con el corazón y descubrir qué tanto coincidimos.</p>
+      <button type="button" class="btn-empezar" id="btnEmpezar">Empezar</button>
+    </section>
+
+    <!-- 2. VENTANA DE PREGUNTAS -->
+    <section class="tarjeta oculto" id="pantallaQuiz">
+      <div class="progreso-wrap">
+        <div class="progreso-texto" id="progresoTexto">Pregunta 1 de 30</div>
+        <div class="barra-fondo">
+          <div class="barra-relleno" id="barraRelleno"></div>
+        </div>
+      </div>
+
+      <h2 class="pregunta-texto" id="preguntaTexto"></h2>
+
+      <textarea
+        class="campo-respuesta"
+        id="inputRespuesta"
+        placeholder="Escribe aquí tu respuesta..."
+      ></textarea>
+
+      <div class="aviso-vacio" id="avisoVacio"></div>
+
+      <div class="corazon-btn-wrap">
+        <button type="button" class="btn-corazon" id="btnSiguiente" title="Siguiente pregunta">
+          <svg viewBox="0 0 120 108" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path
+              d="M60 102C60 102 8 68.5 8 33.5C8 17.8 20.5 6 35.5 6C45.4 6 54.4 11.2 60 19.2C65.6 11.2 74.6 6 84.5 6C99.5 6 112 17.8 112 33.5C112 68.5 60 102 60 102Z"
+              fill="url(#gradCorazon)"
+            />
+            <defs>
+              <linearGradient id="gradCorazon" x1="15" y1="8" x2="105" y2="98" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#F68CB0" />
+                <stop offset="1" stop-color="#D64B79" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <span>listo?</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. VENTANA FINAL DE RESULTADOS -->
+    <section class="tarjeta resultados-card oculto" id="pantallaResultados">
+      <h2 class="titulo-resultados">Resultados de la pareja</h2>
+      <p class="subtitulo-resultados">Así respondieron ambos a cada pregunta</p>
+
+      <div class="lista-comparacion" id="listaComparacion"></div>
+
+      <div class="cierre-te-amo">Te amo</div>
+    </section>
+  </main>
+
+  <!-- AUDIO 1: CANCIÓN DE FONDO (no se detiene) -->
+  <audio id="cancionFondo" src="../../assets/audio/Reik - Creo En Ti (Letra_Lyrics).mp3" loop preload="auto"></audio>
+
+  <!-- AUDIO 2: EFECTO CORTO "TE AMO" AL OPRIMIR EL CORAZÓN (2 segundos) -->
+  <audio id="audioTeAmo" src="../../assets/audio/poemas/TeAmo.mp3" preload="auto"></audio>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURACIÓN DE AUDIOS (cambia las rutas por tus archivos)
+    // =========================================================================
+    const RUTA_CANCION_FONDO = "../../assets/audio/Reik - Creo En Ti (Letra_Lyrics).mp3";
+    const RUTA_SONIDO_TE_AMO = "../../assets/audio/poemas/TeAmo.mp3";
+    // =========================================================================
+    // 2. LAS 30 PREGUNTAS DEL QUIZ
+    // =========================================================================
+    const PREGUNTAS = [
+      "1. ¿Cuál fue la primera impresión que tuviste de mi?",
+      "2. ¿Qué momento de nuestra historia recuerdas con más cariño o te saca una sonrisa de inmediato?",
+      "3. ¿En qué lugar o plan sientes que conectamos más o nos entendemos mejor?",
+      "4. ¿Cuál dirías que es mi mayor manía, costumbre graciosa o detalle característico?",
+      "5. ¿Qué canción, película, serie o libro sientes que más nos representa como pareja?",
+      "6. ¿Cuál es el plan perfecto para un día tranquilo juntos cuando queremos descansar?",
+      "7. ¿Qué es lo que más admiras de mí en mi día a día?",
+      "8. ¿Cuál ha sido la anécdota más divertida, torpe o inesperada que nos ha pasado juntos?",
+      "9. ¿Qué comida, antojo o postre es un acierto seguro cuando compartimos?",
+      "10. ¿Qué detalle pequeño —un mensaje, un abrazo, un gesto— suele alegrarme más el día?",
+      "11. ¿Cómo describirías la vibra o energía que tenemos cuando estamos los dos solos?",
+      "12. ¿Cuál es un sueño, viaje o meta que te gustaría cumplir a mi lado más adelante?",
+      "13. ¿Qué tema o conversación es capaz de hacernos hablar durante horas sin darnos cuenta?",
+      "14. ¿Qué hago yo que de inmediato te da paz, confianza o buen humor?",
+      "15. ¿Cuál ha sido un momento en el que sentiste que nos apoyamos muy bien el uno al otro?",
+      "16. ¿Qué actividad nueva, juego o aventura te gustaría probar juntos por primera vez?",
+      "17. ¿Cuál es una frase, apodo o chiste interno que es muy nuestro?",
+      "18. ¿Qué te gusta más de la forma en que demostramos cariño entre los dos?",
+      "19. ¿Si tuviéramos que elegir un lugar para escaparnos un fin de semana, cuál sería?",
+      "20. ¿Qué cosa cotidiana se vuelve más especial simplemente porque la hacemos juntos?",
+      "21. ¿Qué rasgo de mi personalidad te pareció más encantador conforme fuiste conociéndome?",
+      "22. ¿Cómo solemos reaccionar o resolver las cosas cuando alguno de los dos está cansado o estresado?",
+      "23. ¿Qué regalo o detalle mío —material o de tiempo— guardas con especial cariño?",
+      "24. ¿Qué momento de nuestra relación sientes que marcó un antes y un después entre nosotros?",
+      "25. ¿Qué es algo que te encanta hacer conmigo aunque a veces parezca simple o tonto?",
+      "26. ¿Qué palabra o frase resumiría mejor lo que significa estar contigo?",
+      "27. ¿Qué plan espontáneo o improvisado te gustaría que hiciéramos algún día?",
+      "28. ¿Qué es lo que más te gusta de cómo nos reímos juntos?",
+      "29. ¿Qué cosa mía te gustaría que nunca cambiara?",
+      "30. ¿Qué es lo que más ilusión te hace de lo que todavía nos falta por vivir juntos?"
+    ];
+
+    // =========================================================================
+    // 3. ESCRIBE AQUÍ TUS 30 RESPUESTAS (una dentro de cada par de comillas)
+    // =========================================================================
+    const MIS_RESPUESTAS = [
+      "Te veias super serio y un poco presumido",
+      "Lo mas chistoso fue cuando te caiste en el sipt y uno de los recuerdas con mas cariño que tengo es cuando estabamos juntos arrunchados viendo pelis",
+      "Cuando estabamos en el parque hablando y pintando",
+      "Tus chiste malos",
+      "La película: Cuestión de Tiempo - La canción: Destino o Casualidad",
+      "Una tarde de pelis",
+      "Tu resiliencia y fortalez",
+      "Cuando te caiste en el sitp",
+      "Hamburguesas",
+      "Tus audios y cuando estamos juntos tus besos",
+      "Conexión al instante, lujuria, intesidad y amor",
+      "Conocer las 7 maravillas del mundo juntos",
+      "Nuestro futuro",
+      "Verte a los ojos y un beso en la frente",
+      "Hubo varios istantes, cuando nos dimos el tiempo, que supimos que es mejor solucionar las cosas sin dejarnos ir y cuando tuvimos la discución en la universidad",
+      "Hacer teatro juntos",
+      "Niño pechochho o Forki",
+      "Cuando nos quedamos viendonos a los ojos y el tiempo se para",
+      "Un glamping",
+      "Cuando estamos lejos tus buenos dias, al escucharlo mi dia inicia de la mejor manera. Cuando estamos los dos, es despertar y verte a mi lado, darte los buenos dias",
+      "Tu inteligencia y lo atento que eres",
+      "Respirar y hablar, siempre lo hablamos",
+      "El anillo, el collar, los peluches, todooo me encanta!!!!!!!!!!!!!!!",
+      "Cuando hablas de nuestro futuro",
+      "Cocinar y ver pelis",
+      "Paz y calma, mucho amor",
+      "Hacer senderismo",
+      "Nos reimos de todo, me encanta tu risa",
+      "La forma en que me vez",
+      "Tener una familia juntos y construir un futuro juntos"
+    ];
+
+    // =========================================================================
+    // LÓGICA DEL QUIZ
+    // =========================================================================
+    const cancionFondo = document.getElementById("cancionFondo");
+    const audioTeAmo = document.getElementById("audioTeAmo");
+    cancionFondo.src = RUTA_CANCION_FONDO;
+    audioTeAmo.src = RUTA_SONIDO_TE_AMO;
+
+    // Volumen equilibrado para que el "te amo" se escuche claro sin pausar la canción
+    cancionFondo.volume = 0.45;
+    audioTeAmo.volume = 1.0;
+
+    const pantallaInicio = document.getElementById("pantallaInicio");
+    const pantallaQuiz = document.getElementById("pantallaQuiz");
+    const pantallaResultados = document.getElementById("pantallaResultados");
+
+    const btnEmpezar = document.getElementById("btnEmpezar");
+    const btnSiguiente = document.getElementById("btnSiguiente");
+    const progresoTexto = document.getElementById("progresoTexto");
+    const barraRelleno = document.getElementById("barraRelleno");
+    const preguntaTexto = document.getElementById("preguntaTexto");
+    const inputRespuesta = document.getElementById("inputRespuesta");
+    const avisoVacio = document.getElementById("avisoVacio");
+    const listaComparacion = document.getElementById("listaComparacion");
+
+    let indiceActual = 0;
+    const respuestasEl = [];
+
+    function reproducirEfectoTeAmo() {
+      // Se reproduce encima de la canción sin detenerla ni pausarla
+      const efecto = audioTeAmo.cloneNode();
+      efecto.volume = 1.0;
+      efecto.play().catch(() => {});
+    }
+
+    function mostrarPregunta() {
+      const total = PREGUNTAS.length;
+      progresoTexto.textContent = `Pregunta ${indiceActual + 1} de ${total}`;
+      barraRelleno.style.width = `${((indiceActual + 1) / total) * 100}%`;
+      preguntaTexto.textContent = PREGUNTAS[indiceActual];
+      inputRespuesta.value = "";
+      avisoVacio.textContent = "";
+      inputRespuesta.focus();
+    }
+
+    function mostrarResultados() {
+      pantallaQuiz.classList.add("oculto");
+      pantallaResultados.classList.remove("oculto");
+      listaComparacion.innerHTML = "";
+
+      PREGUNTAS.forEach((pregunta, i) => {
+        const card = document.createElement("div");
+        card.className = "item-comparacion";
+
+        const titulo = document.createElement("div");
+        titulo.className = "item-pregunta";
+        titulo.textContent = pregunta;
+
+        const cols = document.createElement("div");
+        cols.className = "columnas-respuestas";
+
+        const colEl = document.createElement("div");
+        colEl.className = "caja-persona";
+        colEl.innerHTML = `<span class="etiqueta-persona">Su respuesta</span><div class="texto-respuesta"></div>`;
+        colEl.querySelector(".texto-respuesta").textContent = respuestasEl[i] || "(Sin respuesta)";
+
+        const colElla = document.createElement("div");
+        colElla.className = "caja-persona";
+        colElla.innerHTML = `<span class="etiqueta-persona ella">Mi respuesta</span><div class="texto-respuesta"></div>`;
+        colElla.querySelector(".texto-respuesta").textContent = MIS_RESPUESTAS[i] || "";
+
+        cols.appendChild(colEl);
+        cols.appendChild(colElla);
+        card.appendChild(titulo);
+        card.appendChild(cols);
+        listaComparacion.appendChild(card);
+      });
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    btnEmpezar.addEventListener("click", () => {
+      cancionFondo.play().catch(() => {});
+      pantallaInicio.classList.add("oculto");
+      pantallaQuiz.classList.remove("oculto");
+      mostrarPregunta();
+    });
+
+    btnSiguiente.addEventListener("click", () => {
+      const texto = inputRespuesta.value.trim();
+      if (!texto) {
+        avisoVacio.textContent = "Escribe tu respuesta antes de continuar ♥";
+        inputRespuesta.focus();
+        return;
+      }
+
+      // 1. Reproduce el audio corto "te amo" sin detener la canción de fondo
+      reproducirEfectoTeAmo();
+
+      // 2. Guarda la respuesta de él
+      respuestasEl.push(texto);
+
+      // 3. Avanza a la siguiente pregunta o muestra los resultados finales
+      indiceActual++;
+      if (indiceActual < PREGUNTAS.length) {
+        mostrarPregunta();
+      } else {
+        mostrarResultados();
+      }
+    });
+  </script>
+</body>
+</html>
